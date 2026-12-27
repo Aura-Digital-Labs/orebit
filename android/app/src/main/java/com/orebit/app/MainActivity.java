@@ -1,4 +1,9 @@
-package com.corebreaker.app;
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.orebit.app;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -44,7 +49,7 @@ public final class MainActivity extends Activity {
             }
         });
         view.setWebChromeClient(new WebChromeClient());
-        view.addJavascriptInterface(new GameBridge(this, view), "CorebreakerHost");
+        view.addJavascriptInterface(new GameBridge(this, view), "OrebitHost");
     }
 
     @Override

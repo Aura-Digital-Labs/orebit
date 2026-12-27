@@ -5,9 +5,9 @@
 
 // Versioned boundary between the local web game and a native host.
 // The browser implementation is intentionally a safe no-op. Android can expose
-// CorebreakerHost with the same methods without changing game rules or UI code.
+// OrebitHost with the same methods without changing game rules or UI code.
 (() => {
-  const host = window.CorebreakerHost || null;
+  const host = window.OrebitHost || null;
   const callbacks = new Map();
   let nextCallback = 0;
 
@@ -36,7 +36,7 @@
     });
   }
 
-  window.CorebreakerPlatform = Object.freeze({
+  window.OrebitPlatform = Object.freeze({
     version: 1,
     isNative: !!host,
     track,

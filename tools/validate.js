@@ -15,14 +15,14 @@ assert(exists('www/index.html'), 'missing web entrypoint');
 assert(exists('www/platform.js'), 'missing platform bridge');
 assert(exists('www/core.js'), 'missing game rules');
 assert(exists('www/view.js'), 'missing game view');
-assert(exists('dist/corebreaker.html'), 'missing distributable build');
+assert(exists('dist/orebit.html'), 'missing distributable build');
 assert(exists('android/settings.gradle.kts'), 'missing Android project');
-assert(exists('android/app/src/main/java/com/corebreaker/app/MainActivity.java'), 'missing Android host');
-assert(exists('android/app/src/main/java/com/corebreaker/app/GameBridge.java'), 'missing native bridge');
+assert(exists('android/app/src/main/java/com/orebit/app/MainActivity.java'), 'missing Android host');
+assert(exists('android/app/src/main/java/com/orebit/app/GameBridge.java'), 'missing native bridge');
 assert(exists('android/app/src/main/assets/game/index.html'), 'missing synchronized Android game asset');
 
-const html = read('dist/corebreaker.html');
-for (const token of ['CorebreakerPlatform', 'Core', 'window.Game']) assert(html.includes(token), `build missing ${token}`);
+const html = read('dist/orebit.html');
+for (const token of ['OrebitPlatform', 'Core', 'window.Game']) assert(html.includes(token), `build missing ${token}`);
 assert(!/<script src="/.test(html), 'build still references external scripts');
 assert(read('android/app/src/main/assets/game/index.html') === html, 'Android game asset is out of sync with dist');
 

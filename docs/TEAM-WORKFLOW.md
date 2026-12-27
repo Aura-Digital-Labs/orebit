@@ -10,7 +10,10 @@
 - Keep `main` releasable.
 - Use short task branches such as `feat/weapon-upgrades`, `fix/save-migration`, or `test/android-resume`.
 - Keep commits focused and use one short sentence for each commit message.
-- Open a pull request for gameplay, platform, monetization, or release changes.
+- Open a pull request for every change. Direct pushes to `main` are disabled.
+- Require at least one CODEOWNER review and passing Web checks plus Android debug build checks.
+- Include test output, manual QA notes, and screenshots or recordings for user-visible changes.
+- Keep generated outputs synchronized. Run `npm run release:prepare` before opening the PR.
 
 ## Ownership by area
 
@@ -28,3 +31,19 @@
 - `npm run release:prepare` leaves the Android asset synchronized.
 - Android-only behavior fails safely in the browser.
 - User-facing copy, privacy implications, and release configuration are documented.
+
+## Source and generated files
+
+`www/` and the Android host are the source of truth. `dist/orebit.html` and
+`android/app/src/main/assets/game/index.html` are checked-in generated outputs because they
+support direct browser play and Android packaging. A change is incomplete when either file
+differs from the output of `npm run release:prepare`.
+
+## Review ownership
+
+- Core rules and economy need review from the gameplay owner.
+- Web presentation and controls need review from the UI owner.
+- Android, build, and release changes need review from the platform owner.
+- Store, privacy, and monetization changes need review from the release owner.
+
+Until the team is assigned, the repository owner is the temporary CODEOWNER for each area.

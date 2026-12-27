@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Corebreaker</title>
+<title>Orebit</title>
 <style>
 :root{
   --bg:#080f1e;--panel:#101b32;--card:#172846;--card-2:#21365d;--accent:#ff9d7a;--gold:#ffc96b;--blue:#7f9cff;
@@ -100,8 +100,8 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
 </head>
 <body>
 <main id="stage">
-  <canvas id="cv" aria-label="Your ship attacking a planet made of blocks"></canvas>
-  <div id="brand" aria-label="Corebreaker"><span class="brand-mark"><i></i><b class="brand-bottom"></b></span><div><strong>COREBREAKER</strong><small>AUTONOMOUS MINING SYSTEM</small></div></div>
+  <canvas id="cv" aria-label="Your Orebit drillship breaking through a block-built world"></canvas>
+  <div id="brand" aria-label="Orebit"><span class="brand-mark"><i></i><b class="brand-bottom"></b></span><div><strong>OREBIT</strong><small>IDLE PLANET DRILLER</small></div></div>
   <div id="telemetry"><i></i><span>AUTO DRILLING</span></div>
   <div id="hud">
     <span class="label">CREDITS</span><div id="coins">0</div><div id="rate"></div>
@@ -112,12 +112,12 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
 <section id="panel">
   <div id="panelHead"><div><strong>Drill rig</strong><span id="slotSummary"></span></div><button id="bSlots" aria-expanded="true">Hide rack</button></div>
   <div id="tools">
-    <button id="bMode"></button><button id="bGuns">Weapons<small>Swap types</small></button>
+    <button id="bMode"></button><button id="bGuns">Drill tools<small>Swap types</small></button>
     <button id="bEng"></button><button id="bWarp"></button>
   </div>
   <div id="slotsWrap"><div id="slots"></div></div>
 </section>
-<dialog id="dGuns"><h2>Weapons</h2><p>Choose a slot, then a weapon. The slot keeps its level.</p><div id="pick"></div><div id="guns"></div><button class="btn" data-close>Close</button></dialog>
+<dialog id="dGuns"><h2>Drill tools</h2><p>Choose a slot, then a tool. The slot keeps its level.</p><div id="pick"></div><div id="guns"></div><button class="btn" data-close>Close</button></dialog>
 <dialog id="dWarp"><h2>Warp</h2><p id="warpText"></p><b class="big" id="warpGain"></b><button class="btn main" id="warpGo">Warp now</button><button class="btn" data-close>Not yet</button>
   <button class="btn" id="bSound"></button><button class="btn" id="bReset">Erase all progress</button></dialog>
 <dialog id="dAway"><h2>Welcome back</h2><p id="awayText"></p><b class="big" id="awayCoins"></b><button class="btn main" data-close>Collect</button></dialog>
@@ -129,9 +129,9 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
 
 // Versioned boundary between the local web game and a native host.
 // The browser implementation is intentionally a safe no-op. Android can expose
-// CorebreakerHost with the same methods without changing game rules or UI code.
+// OrebitHost with the same methods without changing game rules or UI code.
 (() => {
-  const host = window.CorebreakerHost || null;
+  const host = window.OrebitHost || null;
   const callbacks = new Map();
   let nextCallback = 0;
 
@@ -160,7 +160,7 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
     });
   }
 
-  window.CorebreakerPlatform = Object.freeze({
+  window.OrebitPlatform = Object.freeze({
     version: 1,
     isNative: !!host,
     track,
@@ -556,7 +556,7 @@ if (typeof module !== 'undefined') module.exports = Core;
 
 // Drawing, sound, controls and saving. Game rules live in core.js.
 {
-const { CELL, SLOTS, WEAPONS } = Core, TAU = Math.PI * 2, KEY = 'corebreaker.save';
+const { CELL, SLOTS, WEAPONS } = Core, TAU = Math.PI * 2, KEY = 'orebit.save';
 const $ = id => document.getElementById(id), rand = (a, b) => a + Math.random() * (b - a);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -612,8 +612,8 @@ addEventListener('pointerdown', () => {
     const lp = ac.createBiquadFilter(); lp.frequency.value = 2400; out.connect(lp).connect(ac.destination); } catch (e) {}
   if (ac && ac.state === 'suspended') ac.resume();
 }, true);
-const buzz = ms => { if (!G.S.mute) CorebreakerPlatform.haptic(ms); };
-const track = (name, props) => CorebreakerPlatform.track(name, props);
+const buzz = ms => { if (!G.S.mute) OrebitPlatform.haptic(ms); };
+const track = (name, props) => OrebitPlatform.track(name, props);
 
 // ---- view state ----
 const cv = $('cv'), cx = cv.getContext('2d');
@@ -627,6 +627,17 @@ new ResizeObserver(size).observe($('stage')); size();
 function bit(x, y, col, v, life, s) { if (bits.length < 700) { const a = Math.random() * TAU, q = rand(0.3, 1) * v; bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, col, life, max: life, s, r: rand(0, 6), vr: rand(-6, 6) }); } }
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2600); }
 const blockCol = (w, c) => c.ore ? '#ffffff' : c.layer === 4 ? w.ring || '#999' : w.c[c.layer];
+const colorCache = new Map();
+function rgb(hex) {
+  if (colorCache.has(hex)) return colorCache.get(hex);
+  const n = parseInt(hex.slice(1), 16), out = { r: n >> 16 & 255, g: n >> 8 & 255, b: n & 255 };
+  colorCache.set(hex, out); return out;
+}
+function tint(hex, target, amount) {
+  const a = rgb(hex), b = rgb(target), t = Math.max(0, Math.min(1, amount));
+  return `rgb(${Math.round(a.r + (b.r - a.r) * t)},${Math.round(a.g + (b.g - a.g) * t)},${Math.round(a.b + (b.b - a.b) * t)})`;
+}
+function shade(hex, amount) { return tint(hex, amount < 0 ? '#050b18' : '#ffffff', Math.abs(amount)); }
 
 function events() {
   const w = world(G.P.n);
@@ -644,7 +655,7 @@ function events() {
       for (let k = 0; k < 3; k++) fx.push({ t: 'boom', x: 0, y: 0, r: 150 + k * 170, life: 0.6 + k * 0.25, max: 0.6 + k * 0.25, col: w.accent });
       fx.push({ t: 'text', x: 0, y: 0, s: '+' + fmt(e.coins), life: 1.8, max: 1.8, big: 1 });
       shake = e.boss ? 16 : 10; flash = 0.5; tone('burst', 150, 0.9, 0.9, -115, 'sawtooth'); tone('burst2', 440, 0.5, 0.35, 440, 'triangle'); buzz(e.boss ? 120 : 45);
-    } else if (e.t === 'unlock') { toast(WEAPONS[e.w].name + ' unlocked. Open Weapons to fit it.'); $('bGuns').classList.add('hot'); track('weapon_unlocked', { weapon: WEAPONS[e.w].id, planet: G.P.n }); }
+    } else if (e.t === 'unlock') { toast(WEAPONS[e.w].name + ' unlocked. Open Drill tools to fit it.'); $('bGuns').classList.add('hot'); track('weapon_unlocked', { weapon: WEAPONS[e.w].id, planet: G.P.n }); }
     else if (e.t === 'warpready') { toast('Warp is ready'); track('warp_ready', { planet: G.P.n }); }
     else if (e.t === 'arrive') { theme(); if (G.P.boss) toast('Boss: break through the armour ring'); save(); }
   }
@@ -664,18 +675,31 @@ function drawPlanet(w, vx0, vy0, vx1, vy1) {
   for (const k of [34, 74]) { cx.beginPath(); cx.arc(0, 0, R + k * grow, 0, TAU); cx.fill(); }
   const f = P.core.hp / P.core.max, cr = (P.core.r * 2 + 1) * CELL, pulse = 1 + Math.sin(G.time * 5) * 0.05;
   cx.fillStyle = w.accent; cx.globalAlpha = 0.22; box(-cr / 2 - 7, -cr / 2 - 7, cr + 14, cr + 14, 10); cx.globalAlpha = 1;
-  const cs = cr * (0.55 + 0.45 * f) * pulse; box(-cs / 2, -cs / 2, cs, cs, 7);
-  cx.fillStyle = '#fff'; box(-cs / 5, -cs / 5, cs / 2.5, cs / 2.5, 4);
+  const cs = cr * (0.55 + 0.45 * f) * pulse, cd = Math.max(2, cs * .16);
+  cx.shadowColor = w.accent; cx.shadowBlur = 18;
+  cx.fillStyle = tint(w.accent, '#ffffff', .12 + (1 - f) * .2);
+  poly([-cs / 2, -cs / 2 + cd, -cs / 2 + cd, -cs / 2, cs / 2 - cd, -cs / 2, cs / 2, -cs / 2 + cd,
+    cs / 2, cs / 2 - cd, cs / 2 - cd, cs / 2, -cs / 2 + cd, cs / 2, -cs / 2, cs / 2 - cd]);
+  cx.shadowBlur = 0;
+  cx.fillStyle = tint(w.accent, '#06152b', .36 + (1 - f) * .22); box(-cs * .22, -cs * .22, cs * .44, cs * .44, 4);
+  cx.fillStyle = '#f7ffff'; cx.globalAlpha = .8 + .2 * f; box(-cs / 5, -cs / 5, cs / 2.5, cs / 2.5, 4); cx.globalAlpha = 1;
   for (const c of P.alive) {
     if (c.x < vx0 || c.x > vx1 || c.y < vy0 || c.y > vy1) { c.hit = 0; continue; }
     const local = Math.max(0, Math.min(1, grow * 1.6 - (Math.hypot(c.x, c.y) / R) * 0.6));
-    const s = q * local * (0.72 + 0.28 * c.hp / c.max), x = c.x - s / 2, y = c.y - s / 2;
-    cx.fillStyle = c.hit > 0.55 ? '#fff' : blockCol(w, c); cx.fillRect(x, y, s, s);
-    cx.fillStyle = 'rgba(5,12,28,.2)'; cx.fillRect(x, y + s * 0.74, s, s * 0.26);
-    cx.fillStyle = 'rgba(255,255,255,.12)'; cx.fillRect(x, y, s, Math.max(1, s * 0.08));
-    cx.strokeStyle = 'rgba(203,222,255,.13)'; cx.lineWidth = .6; cx.strokeRect(x + .3, y + .3, s - .6, s - .6);
-    if (c.tone > 0.72 && !c.ore) { cx.fillStyle = 'rgba(5,12,28,.09)'; cx.fillRect(x, y, s, s); }
-    if (c.ore) { cx.fillStyle = '#ffc96b'; cx.shadowColor = '#ffc96b'; cx.shadowBlur = 8; cx.fillRect(x + s * 0.28, y + s * 0.28, s * 0.44, s * 0.44); cx.shadowBlur = 0; }
+    const hp = Math.max(0, c.hp / c.max), damage = 1 - hp, hit = Math.min(1, c.hit), s = q * local * (0.78 + 0.22 * hp);
+    const x = c.x - s / 2, y = c.y - s / 2, depth = Math.max(1.5, s * .18), base = blockCol(w, c);
+    const top = tint(base, '#ffffff', Math.min(.68, damage * .42 + hit * .68)), side = shade(base, -.34), edge = shade(base, -.5);
+    cx.fillStyle = side; poly([x + s, y, x + s, y + s, x + s - depth, y + s + depth, x + s - depth, y + depth]);
+    cx.fillStyle = edge; poly([x, y + s, x + s, y + s, x + s - depth, y + s + depth, x + depth, y + s + depth]);
+    cx.fillStyle = top;
+    if (hit > .04 || damage > .18) { cx.shadowColor = tint(base, '#ffffff', .8); cx.shadowBlur = 3 + 14 * Math.max(hit, damage * .35); }
+    cx.fillRect(x, y, s, s);
+    cx.shadowBlur = 0;
+    cx.fillStyle = `rgba(255,255,255,${.08 + hit * .28})`; cx.fillRect(x, y, s, Math.max(1, s * .1));
+    cx.fillStyle = `rgba(5,12,28,${.13 + (1 - hp) * .08})`; cx.fillRect(x, y + s * .78, s, s * .22);
+    cx.strokeStyle = `rgba(220,241,255,${.11 + hit * .22})`; cx.lineWidth = .65; cx.strokeRect(x + .3, y + .3, s - .6, s - .6);
+    if (c.tone > 0.72 && !c.ore) { cx.fillStyle = 'rgba(5,12,28,.08)'; cx.fillRect(x, y, s, s); }
+    if (c.ore) { cx.fillStyle = tint('#ffc96b', '#fff7d1', hit * .7); cx.shadowColor = '#ffc96b'; cx.shadowBlur = 8 + hit * 8; cx.fillRect(x + s * .28, y + s * .28, s * .44, s * .44); cx.shadowBlur = 0; }
     c.hit = Math.max(0, c.hit - 0.14);
   }
 }
@@ -684,15 +708,22 @@ function drawShip(w) {
   const s = G.ship;
   cx.save(); cx.translate(s.x, s.y); cx.rotate(s.head);
   const j = 1 + Math.sin(G.time * 40) * 0.12 + Math.abs(s.va) * 0.5;
-  for (const y of [-14, 0, 14]) { cx.fillStyle = '#ff9b56'; box(-60 - 13 * j, y - 4, 18 * j, 8, 4); cx.fillStyle = '#ffe39b'; box(-58 - 5 * j, y - 2, 9 * j, 4, 2); }
-  cx.shadowColor = 'rgba(111,165,255,.8)'; cx.shadowBlur = 18;
-  cx.fillStyle = '#142847'; poly([-34, -36, 2, -24, 2, 24, -34, 36, -48, 34, -44, 0, -48, -34]);
+  // The hull is a compact cursor arrow, with a stepped tail that keeps the voxel language.
+  cx.shadowColor = 'rgba(111,238,255,.9)'; cx.shadowBlur = 22;
+  cx.fillStyle = '#081528';
+  poly([54, 0, -25, -25, -15, -7, -39, -7, -39, 7, -15, 7, -25, 25]);
   cx.shadowBlur = 0;
-  cx.fillStyle = '#315987'; poly([66, 0, 42, -17, 12, -25, -40, -25, -56, -17, -56, 17, -40, 25, 12, 25, 42, 17]);
-  cx.fillStyle = '#6e9fca'; poly([60, 0, 38, -12, 10, -19, -38, -19, -50, -12, -50, 12, -38, 19, 10, 19, 38, 12]);
-  cx.fillStyle = '#d8efff'; box(4, -9, 18, 18, 5); cx.fillStyle = '#5fddde'; box(9, -5, 9, 10, 3);
-  cx.fillStyle = '#ffc96b'; poly([62, 0, 45, -8, 45, 8]); cx.strokeStyle = '#fff0b0'; cx.lineWidth = 1.5; cx.stroke();
-  cx.fillStyle = '#193354'; box(-31, -5, 35, 10, 5); cx.fillStyle = '#85d6e8'; box(-20, -3, 12, 6, 3);
+  cx.strokeStyle = '#e8ffff'; cx.lineWidth = 2.3; cx.lineJoin = 'round'; cx.stroke();
+  cx.fillStyle = '#72e7f2';
+  poly([43, 0, -21, -19, -11, -4, -29, -4, -29, 3, -8, 3, -16, 17]);
+  cx.fillStyle = '#1c4667';
+  poly([31, 0, -10, -11, -5, -2, -20, -2, -20, 1, -3, 1, -9, 11]);
+  cx.fillStyle = '#f4ffff'; cx.shadowColor = '#b8ffff'; cx.shadowBlur = 12; cx.beginPath(); cx.arc(45, 0, 2.5, 0, TAU); cx.fill(); cx.shadowBlur = 0;
+  for (const y of [-8, 8]) {
+    cx.fillStyle = '#ff7b9c'; box(-47 - 10 * j, y - 1.6, 14 * j, 3.2, 1.5);
+    cx.fillStyle = '#ffd5e0'; box(-46 - 5 * j, y - .7, 8 * j, 1.4, .7);
+  }
+  cx.fillStyle = '#5dffff'; box(-42 - 9 * j, -1.8, 12 * j, 3.6, 1.8);
   cx.restore();
   for (let i = 0; i < SLOTS; i++) {
     const m = G.mount(i), sl = G.S.slots[i], t = G.turrets[i];
@@ -751,7 +782,7 @@ function drawMap(w) {
     cx.fillStyle = w.accent; const r = (P.core.r + 0.5) * CELL * k; cx.fillRect(x0 - r, y0 - r, 2 * r, 2 * r);
   }
   const s = G.ship, d = Math.min(1, reach / s.r);
-  cx.save(); cx.translate(x0 + s.x * k * d, y0 + s.y * k * d); cx.rotate(s.head); cx.fillStyle = '#fff'; poly([7, 0, -5, -5, -5, 5]); cx.restore();
+  cx.save(); cx.translate(x0 + s.x * k * d, y0 + s.y * k * d); cx.rotate(s.head); cx.fillStyle = '#7cf5ff'; cx.shadowColor = '#7cf5ff'; cx.shadowBlur = 6; poly([8, 0, -5, -4, -3, -1.5, -6, 3, -4, 4, -1.5, 1.5]); cx.restore(); cx.shadowBlur = 0;
 }
 function draw(dt) {
   const s = G.ship, P = G.P, w = world(P.n), base = Core.clamp(Math.min(W / 390, H / 430), 0.62, 1.5);
@@ -809,11 +840,11 @@ $('bSlots').onclick = () => { rackOpen = !rackOpen; updateRackButton(); };
 function ui() {
   const S = G.S, P = G.P;
   set($('rate'), fmt(G.dps()) + ' damage/s' + (S.dark ? ' · ' + S.dark + ' dark matter' : ''));
-  set($('world'), (P.boss ? 'Boss ' : 'Planet ') + P.n + ' · ' + P.name);
+  set($('world'), (P.boss ? 'Armoured world ' : 'World ') + P.n + ' · ' + P.name);
   // Bar runs from a whole planet to a dead core.
   $('bar').firstElementChild.style.transform = `scaleX(${P.dead ? 0 : 0.7 * Math.max(0, (P.alive.length / P.start - 0.2) / 0.8) + 0.3 * P.core.hp / P.core.max})`;
   const nx = WEAPONS.find(q => q.at > S.best);
-  set($('goal'), nx ? `${nx.name} unlocks at planet ${nx.at}` : S.planet < Core.WARP_AT ? `Warp opens at planet ${Core.WARP_AT}` : `Next boss: planet ${Math.ceil((P.n + 0.5) / 10) * 10}`);
+  set($('goal'), nx ? `${nx.name} unlocks at world ${nx.at}` : S.planet < Core.WARP_AT ? `Warp opens at world ${Core.WARP_AT}` : `Next armoured world: ${Math.ceil((P.n + 0.5) / 10) * 10}`);
   cards.forEach((c, i) => {
     const sl = S.slots[i], q = G.quote(i), w = sl ? sl.w : -1;
     if (c.w !== w) { c.w = w; c.icon.innerHTML = sl ? ICON[w] : ''; c.b.classList.toggle('empty', !sl); }
@@ -826,11 +857,11 @@ function ui() {
   const two = (id, a, b, hot) => { const el = $(id), h = a + '|' + b; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = `${a}<small>${b}</small>`; } if (hot !== undefined) el.classList.toggle('hot', hot); };
   two('bMode', 'Buy ' + (S.buy ? '×' + S.buy : 'max'), 'per tap');
   const full = S.engine >= Core.ENGINE_MAX, ec = Core.engineCost(S.engine);
-  two('bEng', 'Engine ' + S.engine, full ? 'Full speed' : fmt(ec), !full && S.coins >= ec);
+  two('bEng', 'Drive ' + S.engine, full ? 'Full speed' : fmt(ec), !full && S.coins >= ec);
   const g = Core.warpGain(S.planet); two('bWarp', g ? 'Warp' : 'Menu', g ? '+' + fmt(g) : 'Options', false);
 }
 $('bMode').onclick = () => { G.S.buy = G.S.buy === 1 ? 10 : G.S.buy === 10 ? 0 : 1; ui(); };
-$('bEng').onclick = () => { if (G.buyEngine()) { tone('buy', 200, 0.3, 0.45, 500, 'sawtooth'); toast('Ship moves faster'); ui(); } };
+  $('bEng').onclick = () => { if (G.buyEngine()) { tone('buy', 200, 0.3, 0.45, 500, 'sawtooth'); toast('Drillship moves faster'); ui(); } };
 
 let picked = 0;
 function gunSheet() {
@@ -838,7 +869,7 @@ function gunSheet() {
   $('pick').innerHTML = S.slots.map((s, i) => `<button data-i="${i}" aria-label="Slot ${i + 1}" aria-pressed="${i === picked}" ${s ? '' : 'disabled'}>${s ? ICON[s.w] : ''}</button>`).join('');
   $('guns').innerHTML = WEAPONS.map((w, i) => {
     const open = S.best >= w.at, on = S.slots[picked].w === i, cost = Core.weaponCost(i), rel = w.dmg * w.hits / w.cd / (WEAPONS[0].dmg / WEAPONS[0].cd);
-    return `<div class="gun">${ICON[i]}<div>${w.name}<span>${open ? w.text + (i ? `, up to ${rel.toFixed(0)}× power` : "") : 'Reach planet ' + w.at}</span></div><button data-w="${i}" ${open && !on && S.coins >= cost ? '' : 'disabled'}>${on ? 'Fitted' : open ? (cost ? fmt(cost) : 'Free') : 'Locked'}</button></div>`;
+    return `<div class="gun">${ICON[i]}<div>${w.name}<span>${open ? w.text + (i ? `, up to ${rel.toFixed(0)}× power` : "") : 'Reach world ' + w.at}</span></div><button data-w="${i}" ${open && !on && S.coins >= cost ? '' : 'disabled'}>${on ? 'Fitted' : open ? (cost ? fmt(cost) : 'Free') : 'Locked'}</button></div>`;
   }).join('');
 }
 $('bGuns').onclick = () => { $('bGuns').classList.remove('hot'); gunSheet(); $('dGuns').showModal(); };
@@ -847,8 +878,8 @@ $('guns').onclick = e => { const b = e.target.closest('button'); if (b && G.equi
 
 function warpSheet() {
   const S = G.S, g = Core.warpGain(S.planet);
-  $('warpText').textContent = (g ? 'Start again from planet 1. You lose coins, slots, levels and engine, but keep weapon unlocks and gain dark matter.' : `Reach planet ${Core.WARP_AT} to warp. You restart from planet 1 with a permanent bonus.`) + ' Each dark matter adds 10% damage and coins.';
-  $('warpGain').textContent = g ? `+${g} dark matter` : `Planet ${S.planet} of ${Core.WARP_AT}`; $('warpGo').disabled = !g;
+  $('warpText').textContent = (g ? 'Start again from world 1. You lose credits, slots, levels and engine, but keep tool unlocks and gain dark matter.' : `Reach world ${Core.WARP_AT} to warp. You restart from world 1 with a permanent bonus.`) + ' Each dark matter adds 10% damage and credits.';
+  $('warpGain').textContent = g ? `+${g} dark matter` : `World ${S.planet} of ${Core.WARP_AT}`; $('warpGo').disabled = !g;
   $('bSound').textContent = 'Sound: ' + (S.mute ? 'off' : 'on'); $('bReset').textContent = 'Erase all progress'; warpSheet.sure = false;
 }
 $('bWarp').onclick = () => { warpSheet(); $('dWarp').showModal(); };
@@ -865,7 +896,7 @@ function away() {
   const secs = Math.max(0, (Date.now() - G.S.last) / 1000), c = G.offline(secs); G.S.last = Date.now();
   if (c < 1) return;
   G.S.coins += c; const m = Math.floor(secs / 60), h = Math.floor(m / 60);
-  $('awayText').textContent = `Your ship kept mining for ${h ? h + ' h ' : ''}${m % 60} min${h >= 8 ? '. Earnings stop after 8 hours.' : '.'}`;
+  $('awayText').textContent = `Your drillship kept mining for ${h ? h + ' h ' : ''}${m % 60} min${h >= 8 ? '. Earnings stop after 8 hours.' : '.'}`;
   $('awayCoins').textContent = '+' + fmt(c); if (!$('dAway').open) $('dAway').showModal(); save();
 }
 addEventListener('pagehide', save);
@@ -880,7 +911,7 @@ function frame(t) {
   if ((uiT -= dt) <= 0) { uiT = 0.15; ui(); if ($('dGuns').open && (frame.n = (frame.n || 0) + 1) % 7 === 0) gunSheet(); }
   requestAnimationFrame(frame);
 }
-theme(); updateRackButton(); ui(); track('session_started', { environment: CorebreakerPlatform.isNative ? 'android' : 'web' }); if (raw) away(); requestAnimationFrame(frame);
+theme(); updateRackButton(); ui(); track('session_started', { environment: OrebitPlatform.isNative ? 'android' : 'web' }); if (raw) away(); requestAnimationFrame(frame);
 window.Game = G;
 }
 </script>

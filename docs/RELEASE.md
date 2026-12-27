@@ -10,10 +10,12 @@
 ```bash
 npm ci
 npm run release:prepare
-gradle -p android bundleRelease --no-daemon
+(cd android && ./gradlew bundleRelease --no-daemon)
 ```
 
-Use a Java 17 runtime, Android SDK API 35, and the Gradle version configured in CI. Configure release signing through private Gradle properties. Never commit a keystore.
+Use Java 17 and Android SDK API 35. The committed wrapper supplies Gradle 8.9. Configure
+release signing through private Gradle properties or the CI secrets below. Never commit a
+keystore.
 
 ## CI release
 
@@ -27,10 +29,14 @@ The `Android release` workflow runs on a `v*` tag or manual dispatch. Configure 
 
 The workflow publishes an `.aab` artifact. Google Play publication stays a deliberate release step until the Play Console account, package name, signing ownership, content rating, privacy policy, and service account are configured.
 
+The release job fails when any signing secret or production AdMob ID is missing. It verifies
+the AAB signature with `jarsigner` and publishes a SHA-256 checksum next to the bundle.
+
 ## Store readiness checklist
 
 - Confirm the final application ID in `android/app/build.gradle.kts`.
 - Replace the test AdMob app ID with the production ID.
 - Add the Google Mobile Ads and UMP dependencies after consent requirements are approved.
-- Complete privacy policy, data safety, content rating, screenshots, icon, and closed-test requirements.
+- Use the final Orebit icon exports in `branding/exports/icons/` and the gameplay screenshots in `branding/exports/screenshots/store/`.
+- Complete privacy policy, data safety, content rating, and closed-test requirements.
 - Verify offline play, resume/pause, back navigation, save migration, and rewarded-ad failure paths on physical Android devices.

@@ -9,7 +9,7 @@ The codebase has a native integration point without shipping an ad SDK or making
 
 ## Current contract
 
-The web runtime exposes `CorebreakerPlatform.requestRewardedAd(placement)`. In a browser it returns `{ status: "unavailable" }`. Android receives the request through `GameBridge.requestRewardedAd` and currently returns the same safe result.
+The web runtime exposes `OrebitPlatform.requestRewardedAd(placement)`. In a browser it returns `{ status: "unavailable" }`. Android receives the request through `GameBridge.requestRewardedAd` and currently returns the same safe result.
 
 `GameBridge.track` is the single analytics boundary. It currently logs events in debug builds. A future provider can be added behind this method after consent and retention requirements are approved.
 

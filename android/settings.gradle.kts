@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Corebreaker"
+rootProject.name = "Orebit"
 include(":app")

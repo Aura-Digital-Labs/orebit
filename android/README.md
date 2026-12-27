@@ -11,9 +11,12 @@ The Android app is a thin, offline-first WebView host around the bundled game. I
 
 1. Install Android Studio with an Android SDK for API 35 and a Java 17 runtime.
 2. Run `npm run release:prepare` from the repository root.
-3. Open this `android/` directory in Android Studio or run `gradle -p android assembleDebug`.
+3. Open this `android/` directory in Android Studio or run `(cd android && ./gradlew assembleDebug --no-daemon)`.
 
-The repository does not commit a Gradle wrapper yet. Android Studio can generate one for the team’s chosen Gradle distribution, or CI can use the pinned Gradle version in `.github/workflows/ci.yml`.
+The repository commits the Gradle 8.9 wrapper and distribution checksum. Use the wrapper
+for every local and CI build so the Gradle version is consistent.
+
+The launcher uses the final Orebit icon at `app/src/main/res/drawable-nodpi/orebit_icon.png`. The full icon export set and store screenshots live under `../branding/exports/`.
 
 ## Release configuration
 
@@ -25,4 +28,7 @@ Release signing is supplied through Gradle properties or CI secrets. Never commi
 - `RELEASE_KEY_ALIAS`
 - `RELEASE_KEY_PASSWORD`
 
-The default AdMob value is Google’s test application ID. Replace it before any production build that includes the Mobile Ads SDK.
+Debug builds use Google's test AdMob application ID. Release builds fail unless a
+production `ADMOB_APP_ID` and all signing properties are supplied. The release workflow
+passes these as `ORG_GRADLE_PROJECT_*` variables and restores the keystore at
+`android/release.keystore` for the duration of the build.

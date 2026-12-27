@@ -1,5 +1,11 @@
 .DS_Store
 node_modules/
+coverage/
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
 android/.gradle/
 android/**/build/
 android/local.properties
@@ -7,3 +13,9 @@ android/keystore.properties
 android/*.iml
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pem
+*.apk
+*.aab
+*-service-account.json

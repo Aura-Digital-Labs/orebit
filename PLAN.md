@@ -3,11 +3,11 @@
   SPDX-License-Identifier: MIT
 -->
 
-# Corebreaker: plan and handoff
+# Orebit: plan and handoff
 
 Working title; nobody has checked whether the name is free. Last updated 2026-12-27.
 
-**The game:** a minimalist 2D idle game for Android. A battleship flies around planets made of blocks and shoots them automatically. The player spends coins on weapons, slots and upgrades to break tougher planets, from planet 1 to infinity.
+**The game:** a minimalist 2D idle game for Android. An autonomous drillship flies around block-built worlds and breaks them automatically. The player spends credits on drill tools, slots, and upgrades to reach tougher cores, from world 1 to infinity.
 
 **The goal:** publish a stable Android App Bundle on Google Play, keep the game playable offline, and add optional monetization without coupling game rules to ad or analytics providers.
 
@@ -19,7 +19,7 @@ Working title; nobody has checked whether the name is free. Last updated 2026-12
 | 2. Playtest and tune | Tuned with a simulated player. **Waiting for the owner's feedback** on ship speed, zoom and early pacing |
 | 3. Production stack | Done: validation, build, platform bridge, CI, docs, and generated Android asset sync |
 | 4. Android project | Scaffolded: secure WebView host, lifecycle handling, haptics, analytics boundary, ad boundary, release signing hooks |
-| 5. Store materials (icon, screenshots, description, privacy policy) | Not started |
+| 5. Store materials (icon, screenshots, description, privacy policy) | Brand system and first key art drafted; screenshots and policy still needed |
 | 6. Play Console account | Not started; the owner must do this |
 | 7. Closed test | Not started |
 | 8. Ads and purchases, then launch | Not started |
@@ -59,12 +59,12 @@ The runtime stays plain JavaScript so the game can run offline with no remote as
 | `www/core.js` | All rules: economy, planets, autopilot, weapons, buying, Warp, offline coins. No drawing. Also runs in Node |
 | `www/view.js` | Canvas drawing, camera, sound, controls, saving |
 | `www/index.html` | Page, styles, dialogs |
-| `tools/build.js` | Packs `www/` into `dist/corebreaker.html` |
+| `tools/build.js` | Packs `www/` into `dist/orebit.html` |
 | `tools/balance.js` | A bot plays the real rules and prints the pacing |
 | `tools/validate.js` | Production packaging checks |
 | `tools/sync-android.js` | Copies the web artifact into Android assets |
 | `tools/check.js` | Rule checks |
-| `dist/corebreaker.html` | Built game in one file. Do not edit by hand |
+| `dist/orebit.html` | Built game in one file. Do not edit by hand |
 
 Plain JavaScript and Canvas: no engine, framework, npm packages or network access.
 
@@ -75,7 +75,7 @@ node tools/balance.js 180 3
 node tools/build.js
 ```
 
-`balance.js` takes minutes to simulate, then an optional number of Warps. Run the build after every change in `www/`, then open `dist/corebreaker.html`.
+`balance.js` takes minutes to simulate, then an optional number of Warps. Run the build after every change in `www/`, then open `dist/orebit.html`.
 
 ## How it works
 
@@ -102,7 +102,7 @@ node tools/build.js
 - Tapping a visible block deals a small extra hit.
 - Warp, from planet 25: restart from planet 1, keep weapon unlocks, and gain dark matter. Each dark matter adds 10% damage and coins.
 - Offline coins: 50% of the recent earning rate, for up to 8 hours.
-- Saves to `localStorage` under `corebreaker.save`. Keep old saves loading when the format changes; `Core.load` validates them.
+- Saves to `localStorage` under `orebit.save`. Keep old saves loading when the format changes; `Core.load` validates them.
 
 **Where to tune**
 
@@ -153,5 +153,5 @@ From the bot, which upgrades instantly, so real players will be slower.
 ## Known quirks
 
 - macOS blocked a local Python web server from reading this folder. Open the built file directly instead.
-- The Claude app's preview pane does not load separate script files, so use `dist/corebreaker.html` there. It also redraws slowly; judge smoothness in Chrome.
+- The Claude app's preview pane does not load separate script files, so use `dist/orebit.html` there. It also redraws slowly; judge smoothness in Chrome.
 - `window.Game` exposes the live game in the browser console, for example `Game.S.coins = 1e6`.

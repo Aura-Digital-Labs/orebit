@@ -1,4 +1,9 @@
-package com.corebreaker.app;
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
+package com.orebit.app;
 
 import android.app.Activity;
 import android.os.Build;
@@ -12,7 +17,7 @@ import android.webkit.WebView;
 import org.json.JSONObject;
 
 public final class GameBridge {
-    private static final String TAG = "CorebreakerBridge";
+    private static final String TAG = "OrebitBridge";
     private final Activity activity;
     private final WebView webView;
 
@@ -48,7 +53,7 @@ public final class GameBridge {
         // Ads are deliberately unavailable until the AdMob app ID, consent
         // flow, and test-device configuration are supplied for the environment.
         activity.runOnUiThread(() -> {
-            String callback = "window.CorebreakerPlatform.resolveRewardedAd(" + JSONObject.quote(callbackId)
+            String callback = "window.OrebitPlatform.resolveRewardedAd(" + JSONObject.quote(callbackId)
                     + ",{status:'unavailable',placement:" + JSONObject.quote(placement) + "})";
             webView.evaluateJavascript(callback, null);
         });

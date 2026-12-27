@@ -21,9 +21,9 @@ The official store description presents an idle auto-battler built around an aut
 - Glow, particle bursts, and clear block destruction feedback
 - A mobile-first layout that keeps the action area visible while controls sit in a compact lower dock
 
-## Corebreaker mapping
+## Orebit mapping
 
-Corebreaker keeps its own name, rules, economy, and artwork. The visual pass maps the reference ingredients onto the existing game through the following choices.
+Orebit keeps its own name, rules, economy, and artwork. The visual pass maps the reference ingredients onto the existing game through the following choices.
 
 - The canvas now uses a deeper space gradient and brighter nebula lighting.
 - Planet blocks use blue-violet materials with gold ore highlights and bevel-like edge lighting.

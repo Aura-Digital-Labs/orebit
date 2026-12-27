@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Corebreaker</title>
+<title>Orebit</title>
 <style>
 :root{
   --bg:#080f1e;--panel:#101b32;--card:#172846;--card-2:#21365d;--accent:#ff9d7a;--gold:#ffc96b;--blue:#7f9cff;
@@ -100,8 +100,8 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
 </head>
 <body>
 <main id="stage">
-  <canvas id="cv" aria-label="Your ship attacking a planet made of blocks"></canvas>
-  <div id="brand" aria-label="Corebreaker"><span class="brand-mark"><i></i><b class="brand-bottom"></b></span><div><strong>COREBREAKER</strong><small>AUTONOMOUS MINING SYSTEM</small></div></div>
+  <canvas id="cv" aria-label="Your Orebit drillship breaking through a block-built world"></canvas>
+  <div id="brand" aria-label="Orebit"><span class="brand-mark"><i></i><b class="brand-bottom"></b></span><div><strong>OREBIT</strong><small>IDLE PLANET DRILLER</small></div></div>
   <div id="telemetry"><i></i><span>AUTO DRILLING</span></div>
   <div id="hud">
     <span class="label">CREDITS</span><div id="coins">0</div><div id="rate"></div>
@@ -112,12 +112,12 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
 <section id="panel">
   <div id="panelHead"><div><strong>Drill rig</strong><span id="slotSummary"></span></div><button id="bSlots" aria-expanded="true">Hide rack</button></div>
   <div id="tools">
-    <button id="bMode"></button><button id="bGuns">Weapons<small>Swap types</small></button>
+    <button id="bMode"></button><button id="bGuns">Drill tools<small>Swap types</small></button>
     <button id="bEng"></button><button id="bWarp"></button>
   </div>
   <div id="slotsWrap"><div id="slots"></div></div>
 </section>
-<dialog id="dGuns"><h2>Weapons</h2><p>Choose a slot, then a weapon. The slot keeps its level.</p><div id="pick"></div><div id="guns"></div><button class="btn" data-close>Close</button></dialog>
+<dialog id="dGuns"><h2>Drill tools</h2><p>Choose a slot, then a tool. The slot keeps its level.</p><div id="pick"></div><div id="guns"></div><button class="btn" data-close>Close</button></dialog>
 <dialog id="dWarp"><h2>Warp</h2><p id="warpText"></p><b class="big" id="warpGain"></b><button class="btn main" id="warpGo">Warp now</button><button class="btn" data-close>Not yet</button>
   <button class="btn" id="bSound"></button><button class="btn" id="bReset">Erase all progress</button></dialog>
 <dialog id="dAway"><h2>Welcome back</h2><p id="awayText"></p><b class="big" id="awayCoins"></b><button class="btn main" data-close>Collect</button></dialog>
