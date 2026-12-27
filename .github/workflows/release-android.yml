@@ -22,6 +22,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run doctor
+      - run: npm test
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -62,6 +64,8 @@ jobs:
           AAB=$(find android/app/build/outputs/bundle/release -name '*.aab' -print -quit)
           test -n "$AAB" && test -s "$AAB"
           jarsigner -verify -strict -certs "$AAB"
+          unzip -l "$AAB" | grep -Eq 'META-INF/[^/]+\.(RSA|EC|DSA)' \
+            || { echo "AAB does not contain a signing certificate entry"; exit 1; }
           sha256sum "$AAB" > "$AAB.sha256"
       - uses: actions/upload-artifact@v4
         with:

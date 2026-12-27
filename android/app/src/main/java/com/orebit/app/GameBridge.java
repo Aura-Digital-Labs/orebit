@@ -45,7 +45,7 @@ public final class GameBridge {
     public void track(String name, String propertiesJson) {
         // Replace this single boundary with Firebase, Play Games, or another
         // analytics provider once the product consent flow is approved.
-        Log.d(TAG, name + " " + propertiesJson);
+        if (BuildConfig.DEBUG) Log.d(TAG, name + " " + propertiesJson);
     }
 
     @JavascriptInterface

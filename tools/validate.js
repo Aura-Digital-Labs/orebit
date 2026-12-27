@@ -23,6 +23,7 @@ assert(exists('android/app/src/main/assets/game/index.html'), 'missing synchroni
 
 const html = read('dist/orebit.html');
 for (const token of ['OrebitPlatform', 'Core', 'window.Game']) assert(html.includes(token), `build missing ${token}`);
+assert(/URLSearchParams\(location\.search\)\.has\(['"]debug['"]\)/.test(html), 'mutable debug state is not gated');
 assert(!/<script src="/.test(html), 'build still references external scripts');
 assert(read('android/app/src/main/assets/game/index.html') === html, 'Android game asset is out of sync with dist');
 

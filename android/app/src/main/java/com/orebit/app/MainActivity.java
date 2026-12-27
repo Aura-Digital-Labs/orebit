@@ -6,6 +6,7 @@
 package com.orebit.app;
 
 import android.app.Activity;
+import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -43,6 +44,16 @@ public final class MainActivity extends Activity {
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
         view.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView webView, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                boolean localAsset = "https".equals(uri.getScheme())
+                        && "appassets.androidplatform.net".equals(uri.getHost())
+                        && uri.getPath() != null
+                        && uri.getPath().startsWith("/assets/");
+                return !localAsset;
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView webView, WebResourceRequest request) {
                 return loader.shouldInterceptRequest(request.getUrl());

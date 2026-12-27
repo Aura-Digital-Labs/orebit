@@ -1,0 +1,24 @@
+name: Feature request
+description: Propose a player, platform, or team workflow improvement.
+title: "Feature: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and player benefit
+      description: What problem does this solve and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe the smallest useful version and its acceptance criteria.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and dependencies
+      description: Include save, privacy, monetization, release, or asset implications.

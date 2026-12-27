@@ -48,19 +48,21 @@ android {
                 "proguard-rules.pro",
             )
 
-            check(!releaseStorePath.isNullOrBlank()) {
-                "RELEASE_STORE_FILE must be supplied for a release build."
-            }
-            check(!releaseStorePassword.isNullOrBlank()) { "RELEASE_STORE_PASSWORD must be supplied for a release build." }
-            check(!releaseKeyAlias.isNullOrBlank()) { "RELEASE_KEY_ALIAS must be supplied for a release build." }
-            check(!releaseKeyPassword.isNullOrBlank()) { "RELEASE_KEY_PASSWORD must be supplied for a release build." }
-            val storeFile = rootProject.file(releaseStorePath!!)
-            check(storeFile.isFile) { "Release keystore does not exist at ${storeFile.absolutePath}." }
-            signingConfig = signingConfigs.create("release").apply {
-                this.storeFile = storeFile
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+            if (releaseRequested) {
+                check(!releaseStorePath.isNullOrBlank()) {
+                    "RELEASE_STORE_FILE must be supplied for a release build."
+                }
+                check(!releaseStorePassword.isNullOrBlank()) { "RELEASE_STORE_PASSWORD must be supplied for a release build." }
+                check(!releaseKeyAlias.isNullOrBlank()) { "RELEASE_KEY_ALIAS must be supplied for a release build." }
+                check(!releaseKeyPassword.isNullOrBlank()) { "RELEASE_KEY_PASSWORD must be supplied for a release build." }
+                val storeFile = rootProject.file(releaseStorePath!!)
+                check(storeFile.isFile) { "Release keystore does not exist at ${storeFile.absolutePath}." }
+                signingConfig = signingConfigs.create("release").apply {
+                    this.storeFile = storeFile
+                    storePassword = releaseStorePassword
+                    keyAlias = releaseKeyAlias
+                    keyPassword = releaseKeyPassword
+                }
             }
         }
     }

@@ -361,5 +361,5 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 theme(); updateRackButton(); ui(); track('session_started', { environment: OrebitPlatform.isNative ? 'android' : 'web' }); if (raw) away(); requestAnimationFrame(frame);
-window.Game = G;
+if (new URLSearchParams(location.search).has('debug')) window.Game = G;
 }

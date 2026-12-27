@@ -30,3 +30,5 @@ Orebit uses a small, deterministic web runtime hosted in a native Android shell.
 - Local storage remains the source of the current save state.
 - Native integrations are optional and should fail closed.
 - Secrets, ad IDs, signing material, and service-account files stay outside the repository.
+- Mutable browser diagnostics are available only when the page is opened with the deliberate
+  `?debug` query parameter. Production Android navigation is restricted to bundled assets.

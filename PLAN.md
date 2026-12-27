@@ -147,11 +147,15 @@ From the bot, which upgrades instantly, so real players will be slower.
   - Not listed: Unity, Godot, GDevelop, Unreal, Capacitor, Play Console, AdMob, Firebase.
   - Prohibited: Oracle Java, Docker Desktop, Anaconda.
 - **Open questions for the owner:** whether a personal paid project is allowed on this laptop, who owns the work, and whether the unlisted services are allowed. A personal computer avoids most of this. Use personal accounts for publishing and payments.
-- **Commits:** as the owner only, with no AI attribution in commits or pull requests.
+- **Commits:** contributors use focused task branches and pull requests. Commit messages are
+  short plain-text sentences. Repository authorship and licensing follow the project
+  contribution policy.
 - **Owner-only actions:** accounts, passwords, payments, ID checks and accepting terms.
 
 ## Known quirks
 
 - macOS blocked a local Python web server from reading this folder. Open the built file directly instead.
 - The Claude app's preview pane does not load separate script files, so use `dist/orebit.html` there. It also redraws slowly; judge smoothness in Chrome.
-- `window.Game` exposes the live game in the browser console, for example `Game.S.coins = 1e6`.
+- Debug diagnostics are available only with the deliberate `?debug` query parameter.
+  Production Android navigation is restricted to bundled assets and production telemetry is
+  disabled until consent is implemented.
