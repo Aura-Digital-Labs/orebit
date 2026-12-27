@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2026 Aura Digital Labs
+  SPDX-License-Identifier: MIT
+-->
+
 # Architecture
 
 Corebreaker uses a small, deterministic web runtime hosted in a native Android shell. This keeps the game playable offline and makes the game rules easy to test without Android or a graphics engine.

@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Plays the real game rules with a simple bot. Usage: node tools/balance.js [minutes] [warps]
 const C = require('../www/core.js');
 const mins = +process.argv[2] || 60, warps = +process.argv[3] || 0;

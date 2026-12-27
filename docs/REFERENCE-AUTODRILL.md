@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2026 Aura Digital Labs
+  SPDX-License-Identifier: MIT
+-->
+
 # AutoDrill Galaxy reference study
 
 Reference source: [Auto Drill: Galaxy on Google Play](https://play.google.com/store/apps/details?id=com.lavalabs.autodrill).

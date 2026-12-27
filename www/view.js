@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Drawing, sound, controls and saving. Game rules live in core.js.
 {
 const { CELL, SLOTS, WEAPONS } = Core, TAU = Math.PI * 2, KEY = 'corebreaker.save';

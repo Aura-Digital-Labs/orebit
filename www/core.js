@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Game rules: economy, planets, ship autopilot, weapons. No drawing in here.
 const Core = (() => {
   const CELL = 18, HOVER = 118, HULL = 40, SECTORS = 8, SLOTS = 8, TAU = Math.PI * 2;

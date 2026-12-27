@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Rule checks: node tools/check.js
 const C = require('../www/core.js'), A = require('assert');
 let s = C.load('{bad json'); A.equal(s.planet, 1);

@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2026 Aura Digital Labs
+  SPDX-License-Identifier: MIT
+-->
+
 # Corebreaker
 
 Corebreaker is an offline-first idle mining game. An autonomous ship circles block-built planets, equips weapons, breaks through the crust, and advances toward an endless sequence of worlds. The web runtime is packaged inside a native Android host for Google Play distribution.

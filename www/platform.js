@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Versioned boundary between the local web game and a native host.
 // The browser implementation is intentionally a safe no-op. Android can expose
 // CorebreakerHost with the same methods without changing game rules or UI code.

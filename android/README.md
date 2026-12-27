@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2026 Aura Digital Labs
+  SPDX-License-Identifier: MIT
+-->
+
 # Android host
 
 The Android app is a thin, offline-first WebView host around the bundled game. It keeps game rules in the web runtime and gives the native layer a versioned boundary for haptics, analytics, rewarded ads, and future platform services.

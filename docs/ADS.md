@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2026 Aura Digital Labs
+  SPDX-License-Identifier: MIT
+-->
+
 # Ads and analytics boundary
 
 The codebase has a native integration point without shipping an ad SDK or making network calls from the game.

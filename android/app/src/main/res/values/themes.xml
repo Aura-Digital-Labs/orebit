@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2026 Aura Digital Labs
+  SPDX-License-Identifier: MIT
+-->
+
 <resources>
     <style name="Theme.Corebreaker" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>

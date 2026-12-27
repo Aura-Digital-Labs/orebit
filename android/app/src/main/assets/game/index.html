@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!--
+  Copyright (c) 2026 Aura Digital Labs
+  SPDX-License-Identifier: MIT
+-->
+
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -117,6 +122,11 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
   <button class="btn" id="bSound"></button><button class="btn" id="bReset">Erase all progress</button></dialog>
 <dialog id="dAway"><h2>Welcome back</h2><p id="awayText"></p><b class="big" id="awayCoins"></b><button class="btn main" data-close>Collect</button></dialog>
 <script>
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Versioned boundary between the local web game and a native host.
 // The browser implementation is intentionally a safe no-op. Android can expose
 // CorebreakerHost with the same methods without changing game rules or UI code.
@@ -164,6 +174,11 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
 })();
 </script>
 <script>
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Game rules: economy, planets, ship autopilot, weapons. No drawing in here.
 const Core = (() => {
   const CELL = 18, HOVER = 118, HULL = 40, SECTORS = 8, SLOTS = 8, TAU = Math.PI * 2;
@@ -534,6 +549,11 @@ const Core = (() => {
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
 <script>
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Drawing, sound, controls and saving. Game rules live in core.js.
 {
 const { CELL, SLOTS, WEAPONS } = Core, TAU = Math.PI * 2, KEY = 'corebreaker.save';

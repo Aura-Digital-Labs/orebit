@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Aura Digital Labs
+ * SPDX-License-Identifier: MIT
+ */
+
 // Copies the single-file web build into the Android asset tree.
 const fs = require('fs');
 const path = require('path');

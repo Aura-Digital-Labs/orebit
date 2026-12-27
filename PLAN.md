@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2026 Aura Digital Labs
+  SPDX-License-Identifier: MIT
+-->
+
 # Corebreaker: plan and handoff
 
 Working title; nobody has checked whether the name is free. Last updated 2026-12-27.
