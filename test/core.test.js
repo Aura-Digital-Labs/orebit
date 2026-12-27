@@ -80,7 +80,7 @@ test('economy curves stay finite and boss planets have bonuses', () => {
   assert.ok(Core.warpGain(Core.WARP_AT) > 0);
 });
 
-test('planet generation is deterministic and preserves core and ore cells', () => {
+test('planet generation is deterministic and every planet cell is mineable', () => {
   const first = Core.makePlanet(10);
   const second = Core.makePlanet(10);
 
@@ -88,10 +88,12 @@ test('planet generation is deterministic and preserves core and ore cells', () =
   assert.equal(first.name, second.name);
   assert.equal(first.N, second.N);
   assert.equal(first.start, second.start);
-  assert.ok(first.coreCells.length > 0);
   assert.ok(first.alive.length > 0);
   assert.ok(first.alive.some(cell => cell.ore));
   assert.ok(first.alive.some(cell => cell.ring));
+  assert.equal(first.alive.length, first.start);
+  assert.ok(first.alive.some(cell => cell.x === 0 && cell.y === 0));
+  assert.ok(first.alive.every(cell => cell.hp > 0 && cell.max > 0));
   assert.deepEqual(
     first.alive.slice(0, 10).map(cell => [cell.i, cell.j, cell.layer, cell.ore]),
     second.alive.slice(0, 10).map(cell => [cell.i, cell.j, cell.layer, cell.ore]),
@@ -134,17 +136,20 @@ test('engine upgrades stop at the configured maximum', () => {
   assert.equal(G.buyEngine(), false);
 });
 
-test('tap damage can finish a core and advance the planet', () => {
+test('clearing the final block advances the planet', () => {
   const G = game();
-  const core = G.P.coreCells[0];
-  G.P.core.hp = 0.1;
+  const last = G.P.alive[0];
+  G.P.alive = [last];
+  last.k = 0;
+  last.hp = 0.1;
 
-  assert.equal(G.tap(core.x, core.y), true);
+  assert.equal(G.tap(last.x, last.y), true);
   assert.equal(G.P.dead > 0, true);
   assert.equal(G.S.planet, 2);
   assert.ok(G.S.coins > 0);
-  assert.ok(G.ev.some(event => event.t === 'burst'));
-  assert.equal(G.tap(core.x, core.y), false);
+  assert.ok(G.ev.some(event => event.t === 'complete'));
+  assert.equal(G.ev.some(event => event.t === 'burst'), false);
+  assert.equal(G.tap(last.x, last.y), false);
 
   G.step(2);
   assert.equal(G.P.n, 2);
@@ -193,4 +198,33 @@ test('autopilot leaves a depleted sector for the densest remaining side', () => 
   for (let i = 0; i < 150; i++) G.step(1 / 30);
 
   assert.equal([1, 2, 3].includes(G.sector), false);
+});
+
+test('autopilot maintains a stable cruise speed and smooth turning', () => {
+  const G = game();
+  let previousVa = G.ship.va, largestVaStep = 0;
+  const speeds = [];
+
+  for (let i = 0; i < 900; i++) {
+    G.step(1 / 60);
+    largestVaStep = Math.max(largestVaStep, Math.abs(G.ship.va - previousVa));
+    previousVa = G.ship.va;
+    if (i > 180) speeds.push(Math.abs(G.ship.va * G.ship.r));
+  }
+
+  assert.ok(speeds.every(Number.isFinite));
+  assert.ok(speeds.filter(speed => speed > 0.9).length / speeds.length > 0.8);
+  assert.ok(Math.min(...speeds) > 0.8);
+  assert.ok(largestVaStep < 0.002);
+});
+
+test('starter planet and orbit use the long-form pacing', () => {
+  const G = game();
+  for (let i = 0; i < 3600; i++) G.step(1 / 60);
+
+  const linearSpeed = Math.abs(G.ship.va * G.ship.r);
+  const orbitSeconds = (Math.PI * 2 * G.ship.r) / linearSpeed;
+  assert.ok(G.P.R >= 12);
+  assert.ok(linearSpeed > 0.9 && linearSpeed < 1.4);
+  assert.ok(orbitSeconds > 1_500 && orbitSeconds < 2_100);
 });
