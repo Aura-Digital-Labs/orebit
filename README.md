@@ -7,7 +7,7 @@
 
 **Idle planet driller for offline play.**
 
-Break the crust. Reach the core. Warp again.
+Clear the planet. Warp again.
 
 [CI workflow](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-72E7F2.svg)](LICENSE)
@@ -15,13 +15,13 @@ Break the crust. Reach the core. Warp again.
 
 ![Orebit feature art](branding/assets/orebit-feature-art.png)
 
-Orebit is a minimalist idle game where an autonomous drillship works through block-built planets. Install new drill tools, strengthen the rig, discover valuable ore, and guide each run toward an endless sequence of planetary cores. The game is designed for short check-ins and longer sessions, with a web runtime that stays playable without a network connection and a native Android host for distribution.
+Orebit is a minimalist idle game where an autonomous drillship works through block-built planets. Install new drill tools, strengthen the rig, discover valuable ore, and guide each run toward an endless sequence of fully cleared worlds. The game is designed for short check-ins and longer sessions, with a web runtime that stays playable without a network connection and a native Android host for distribution.
 
 ## Gameplay at a glance
 
 - Watch the drillship choose a route through each planet and break blocks automatically.
-- Spend credits on rig slots, engine levels, and six distinct drill tools.
-- Find ore blocks, defeat armoured boss worlds, and reach the core for a world bonus.
+- Spend credits to unlock up to five weapon slots, then choose from two random unused weapons.
+- Find ore blocks, defeat armoured boss worlds, and clear every block for a world bonus.
 - Warp from the beginning with permanent dark-matter bonuses when a run has reached its limit.
 - Collect offline credits for up to eight hours and keep progressing without a connection.
 
@@ -38,8 +38,8 @@ Orebit is a minimalist idle game where an autonomous drillship works through blo
 | System | What it provides |
 | --- | --- |
 | Autonomous drilling | The ship finds dense paths through each world while the player shapes the rig. |
-| Upgradeable loadouts | Eight slots, engine upgrades, and six weapons create room for different builds. |
-| Satisfying progression | Ore payouts, boss worlds, core breaks, offline credits, and Warp bonuses keep each run moving. |
+| Weapon loadouts | Five slots, random no-duplicate weapon choices, and slot upgrades create room for different builds. |
+| Satisfying progression | Ore payouts, boss worlds, planet-clear bonuses, offline credits, and Warp bonuses keep each run moving. |
 | Offline-first runtime | The game uses bundled assets and local saves, with no remote JavaScript, fonts, images, or game data required to play. |
 | Android host | A secure WebView shell adds lifecycle handling, haptics, and versioned boundaries for future platform services. |
 

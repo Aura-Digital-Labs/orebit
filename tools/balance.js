@@ -12,7 +12,7 @@ while (t < mins * 60) {
   G.step(1 / 30); t += 1 / 30; frames++;
   if (G.sector !== sec) { sec = G.sector; moves++; }
   if (!G.P.dead && G.P.age > 1.5 && G.ship.r < G.surface(G.ship.a, 30) + 45) clip++;
-  for (const e of G.ev) if (e.t === 'burst') { mark.push([G.P.n, t, t - last, moves, G.S.slots.filter(Boolean).map(q => C.WEAPONS[q.w].id[0] + q.l).join(' '), G.S.engine]); last = t; moves = 0; }
+  for (const e of G.ev) if (e.t === 'complete') { mark.push([G.P.n, t, t - last, moves, G.S.slots.filter(Boolean).map(q => C.WEAPONS[q.w].id[0] + q.l).join(' '), G.S.engine]); last = t; moves = 0; }
   G.ev.length = 0;
   if (t > next) { next = t + 0.5; const s = G.S;
     for (let g = 0; g < 40; g++) {

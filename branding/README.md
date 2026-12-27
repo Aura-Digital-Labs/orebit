@@ -11,8 +11,8 @@ This directory is the source of truth for the public identity of the game.
 
 - Product name: **Orebit**
 - Descriptor: **Idle Planet Driller**
-- Primary tagline: **Break the crust. Reach the core. Warp again.**
-- Brand promise: an autonomous drillship turns every planet into a satisfying upgrade and discovery loop.
+- Primary tagline: **Clear the planet. Warp again.**
+- Brand promise: an autonomous drillship turns every planet into a satisfying clear-and-upgrade loop.
 
 ## Files
 

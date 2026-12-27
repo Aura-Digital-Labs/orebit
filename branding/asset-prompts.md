@@ -14,14 +14,14 @@ Use case: ads-marketing
 Asset type: Google Play feature graphic for a premium minimalist sci-fi idle game
 Primary request: create a polished wide key-art scene for Orebit, an idle planet-drilling game
 Scene/backdrop: deep-space Void background with subtle blue nebula haze and sparse restrained stars
-Subject: a compact autonomous drillship in the foreground, flying toward a block-built planet with a bright crystal core visible through a broken section of crust
+Subject: a compact autonomous drillship in the foreground, flying toward a block-built planet with a visible cleared path through the crust
 Style/medium: clean high-end 3D game key art with crisp bevelled voxel blocks, controlled neon lighting, and strong silhouette readability
-Composition/framing: 1024 x 500 landscape composition, drillship placed slightly left of center, planet and core on the right, generous negative space around the top and left edges for final title placement
-Lighting/mood: confident, focused, luminous, and satisfying, with cyan ship light, warm gold ore highlights, and a violet core glow
+Composition/framing: 1024 x 500 landscape composition, drillship placed slightly left of center, planet on the right, generous negative space around the top and left edges for final title placement
+Lighting/mood: confident, focused, luminous, and satisfying, with cyan ship light, warm gold ore highlights, and a violet progress glow
 Color palette: #080F1E Void, #142847 Hull, #72E7F2 Orbit Cyan, #FFC96B Ore Gold, #A993FF Core Violet, #F4FFFF Ice White
 Materials/textures: clean block faces, shallow beveled edges, subtle surface wear, no photorealistic grime
 Text (verbatim): no text, no logo, no watermark
-Constraints: keep the drillship and crystal core readable at thumbnail size, preserve a clean central composition
+Constraints: keep the drillship and cleared block path readable at thumbnail size, preserve a clean central composition
 Avoid: military battleship styling, cartoon characters, fantasy runes, dense star fields, UI panels, extra planets, illegible lettering, watermark
 ```
 
@@ -30,9 +30,9 @@ Avoid: military battleship styling, cartoon characters, fantasy runes, dense sta
 ```text
 Use case: logo-brand
 Asset type: square app icon exploration for Orebit
-Primary request: a simple geometric mineral-core emblem for a sci-fi idle drilling game
+Primary request: a simple geometric planet-clear emblem for a sci-fi idle drilling game
 Scene/backdrop: solid #080F1E Void background
-Subject: a four-point crystal core with a dark square aperture, a thin cyan orbital trace, and a small warm gold ore highlight
+Subject: a four-point block-clear emblem with a thin cyan orbital trace and a small warm gold ore highlight
 Style/medium: vector-friendly geometric emblem, crisp edges, minimal detail, premium mobile game identity
 Composition/framing: centered square icon with generous padding and a strong silhouette at 24 pixels
 Lighting/mood: luminous instrument light with a restrained cyan and gold glow
@@ -48,16 +48,16 @@ Avoid: tiny ship, words, numbers, gradients that destroy silhouette, circular pl
 ```text
 Use case: ads-marketing
 Asset type: 1200 x 630 social launch card for Orebit
-Primary request: cinematic but minimal key art showing the moment a drillship breaks into a planet core
-Scene/backdrop: dark Void space with a single block-built world and a bright core fracture
-Subject: autonomous drillship entering the core path, glowing ore fragments and a clear broken crust trail
+Primary request: cinematic but minimal key art showing the moment a drillship clears the last blocks of a planet
+Scene/backdrop: dark Void space with a single block-built world and a bright cleared path
+Subject: autonomous drillship finishing the last block path, glowing ore fragments and a clear broken crust trail
 Style/medium: premium stylized 3D game illustration with voxel geometry and crisp lighting
 Composition/framing: wide landscape with the main action in the middle-right and calm negative space on the left for the Orebit wordmark and final tagline
 Lighting/mood: focused, rewarding, and futuristic
 Color palette: #080F1E, #72E7F2, #FFC96B, #A993FF, #F4FFFF
 Materials/textures: bevelled blocks, luminous ore, clean dark hull, restrained particles
 Text (verbatim): no text, no logo, no watermark
-Constraints: leave clean space for layout typography, keep the core and ship distinct
+Constraints: leave clean space for layout typography, keep the cleared planet and ship distinct
 Avoid: clutter, realistic warships, explosions that hide the subject, characters, UI, illegible lettering, watermark
 ```
 
