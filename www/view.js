@@ -5,7 +5,7 @@
 
 // Drawing, sound, controls and saving. Game rules live in core.js.
 {
-const { CELL, SLOTS, WEAPONS } = Core, TAU = Math.PI * 2, KEY = 'orebit.save';
+const { CELL, SLOTS, WEAPONS, weaponDps } = Core, TAU = Math.PI * 2, KEY = 'orebit.save';
 const $ = id => document.getElementById(id), rand = (a, b) => a + Math.random() * (b - a);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -38,6 +38,7 @@ function fmt(v) {
   let s = SUF[e]; if (s === undefined) { const k = e - 5; s = k < 676 ? String.fromCharCode(97 + Math.floor(k / 26), 97 + k % 26) : 'e' + e * 3; }
   return (m >= 100 ? Math.floor(m) : m >= 10 ? m.toFixed(1) : m.toFixed(2)) + s;
 }
+function formatDps(v) { return v < 1000 ? (v < 10 ? v.toFixed(1) : v.toFixed(0)) : fmt(v); }
 
 // ---- saving ----
 let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) {}
@@ -75,7 +76,12 @@ new ResizeObserver(size).observe($('stage')); size();
 
 function bit(x, y, col, v, life, s) { if (bits.length < 700) { const a = Math.random() * TAU, q = rand(0.3, 1) * v; bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, col, life, max: life, s, r: rand(0, 6), vr: rand(-6, 6) }); } }
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2600); }
-const blockCol = (w, c) => c.ore ? '#ffffff' : c.layer === 4 ? w.ring || '#999' : w.c[c.layer];
+const blockCol = (w, c) => {
+  if (c.ore) return '#ffffff';
+  if (c.layer === 4) return w.ring || '#999';
+  const base = w.c[1] || w.c[0], depth = [0.02, 0.04, 0.06, 0.08][c.layer] || 0;
+  return tint(tint(base, '#06152b', depth), '#ffffff', 0.035 + c.tone * 0.055);
+};
 const colorCache = new Map();
 function rgb(hex) {
   if (colorCache.has(hex)) return colorCache.get(hex);
@@ -99,11 +105,11 @@ function events() {
     else if (e.t === 'boom') { fx.push({ t: 'boom', x: e.x, y: e.y, r: e.r, life: 0.32, max: 0.32, col: e.nova ? SHOT[5] : SHOT[2] }); tone('boom', e.nova ? 90 : 130, 0.2, 0.4, -70, 'sawtooth'); if (e.nova) shake = Math.max(shake, 3); }
     else if (e.t === 'rail') { fx.push({ t: 'rail', ...e, t: 'rail', life: 0.22, max: 0.22 }); tone('rail', 700, 0.14, 0.18, -560, 'sawtooth'); }
     else if (e.t === 'arc') { fx.push({ t: 'arc', pts: e.pts, life: 0.16, max: 0.16 }); tone('arc', rand(900, 1300), 0.06, 0.12, -500); }
-    else if (e.t === 'burst') {
-      for (const c of e.rest) if (Math.random() < 0.75) { const a = Math.atan2(c.y, c.x) + rand(-0.3, 0.3), v = rand(90, 420); if (bits.length < 1100) bits.push({ x: c.x, y: c.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, col: blockCol(w, c), life: rand(0.9, 1.8), max: 1.8, s: CELL * rand(0.5, 0.9), r: 0, vr: rand(-7, 7) }); }
+    else if (e.t === 'complete') {
       for (let k = 0; k < 3; k++) fx.push({ t: 'boom', x: 0, y: 0, r: 150 + k * 170, life: 0.6 + k * 0.25, max: 0.6 + k * 0.25, col: w.accent });
       fx.push({ t: 'text', x: 0, y: 0, s: '+' + fmt(e.coins), life: 1.8, max: 1.8, big: 1 });
-      shake = e.boss ? 16 : 10; flash = 0.5; tone('burst', 150, 0.9, 0.9, -115, 'sawtooth'); tone('burst2', 440, 0.5, 0.35, 440, 'triangle'); buzz(e.boss ? 120 : 45);
+      shake = e.boss ? 16 : 10; flash = 0.5; tone('complete', 150, 0.9, 0.9, -115, 'sawtooth'); tone('complete2', 440, 0.5, 0.35, 440, 'triangle'); buzz(e.boss ? 120 : 45);
+      toast(e.boss ? 'Armoured planet cleared' : 'Planet cleared'); track('planet_cleared', { planet: G.P.n, boss: e.boss });
     } else if (e.t === 'unlock') { toast(WEAPONS[e.w].name + ' unlocked. Open Drill tools to fit it.'); $('bGuns').classList.add('hot'); track('weapon_unlocked', { weapon: WEAPONS[e.w].id, planet: G.P.n }); }
     else if (e.t === 'warpready') { toast('Warp is ready'); track('warp_ready', { planet: G.P.n }); }
     else if (e.t === 'arrive') { theme(); if (G.P.boss) toast('Boss: break through the armour ring'); save(); }
@@ -122,16 +128,8 @@ function drawPlanet(w, vx0, vy0, vx1, vy1) {
   if (P.dead) return;
   cx.fillStyle = 'rgba(255,255,255,.035)';
   for (const k of [34, 74]) { cx.beginPath(); cx.arc(0, 0, R + k * grow, 0, TAU); cx.fill(); }
-  const f = P.core.hp / P.core.max, cr = (P.core.r * 2 + 1) * CELL, pulse = 1 + Math.sin(G.time * 5) * 0.05;
-  cx.fillStyle = w.accent; cx.globalAlpha = 0.22; box(-cr / 2 - 7, -cr / 2 - 7, cr + 14, cr + 14, 10); cx.globalAlpha = 1;
-  const cs = cr * (0.55 + 0.45 * f) * pulse, cd = Math.max(2, cs * .16);
-  cx.shadowColor = w.accent; cx.shadowBlur = 18;
-  cx.fillStyle = tint(w.accent, '#ffffff', .12 + (1 - f) * .2);
-  poly([-cs / 2, -cs / 2 + cd, -cs / 2 + cd, -cs / 2, cs / 2 - cd, -cs / 2, cs / 2, -cs / 2 + cd,
-    cs / 2, cs / 2 - cd, cs / 2 - cd, cs / 2, -cs / 2 + cd, cs / 2, -cs / 2, cs / 2 - cd]);
-  cx.shadowBlur = 0;
-  cx.fillStyle = tint(w.accent, '#06152b', .36 + (1 - f) * .22); box(-cs * .22, -cs * .22, cs * .44, cs * .44, 4);
-  cx.fillStyle = '#f7ffff'; cx.globalAlpha = .8 + .2 * f; box(-cs / 5, -cs / 5, cs / 2.5, cs / 2.5, 4); cx.globalAlpha = 1;
+  cx.fillStyle = tint(w.c[1] || w.c[0], '#06152b', .42);
+  cx.beginPath(); cx.arc(0, 0, R + 2, 0, TAU); cx.fill();
   for (const c of P.alive) {
     if (c.x < vx0 || c.x > vx1 || c.y < vy0 || c.y > vy1) { c.hit = 0; continue; }
     const local = Math.max(0, Math.min(1, grow * 1.6 - (Math.hypot(c.x, c.y) / R) * 0.6));
@@ -155,29 +153,36 @@ function drawPlanet(w, vx0, vy0, vx1, vy1) {
 function poly(p) { cx.beginPath(); for (let i = 0; i < p.length; i += 2) cx.lineTo(p[i], p[i + 1]); cx.closePath(); cx.fill(); }
 function drawShip(w) {
   const s = G.ship;
-  cx.save(); cx.translate(s.x, s.y); cx.rotate(s.head);
-  const j = 1 + Math.sin(G.time * 40) * 0.12 + Math.abs(s.va) * 0.5;
-  // The hull is a compact cursor arrow, with a stepped tail that keeps the voxel language.
-  cx.shadowColor = 'rgba(111,238,255,.9)'; cx.shadowBlur = 22;
-  cx.fillStyle = '#081528';
-  poly([54, 0, -25, -25, -15, -7, -39, -7, -39, 7, -15, 7, -25, 25]);
+  cx.save(); cx.translate(s.x, s.y); cx.rotate(s.head); cx.scale(0.76, 0.76);
+  const pulse = 1 + Math.sin(G.time * 3.2) * 0.06;
+  // Low-profile Mining Beetle hull with a short drill and hidden weapon emitters.
+  cx.shadowColor = 'rgba(91,228,244,.62)'; cx.shadowBlur = 14;
+  cx.fillStyle = '#071422';
+  poly([27, 0, 21, -7, 13, -13, 2, -16, -12, -14, -21, -8, -24, 0, -21, 8, -12, 14, 2, 16, 13, 13, 21, 7]);
   cx.shadowBlur = 0;
-  cx.strokeStyle = '#e8ffff'; cx.lineWidth = 2.3; cx.lineJoin = 'round'; cx.stroke();
-  cx.fillStyle = '#72e7f2';
-  poly([43, 0, -21, -19, -11, -4, -29, -4, -29, 3, -8, 3, -16, 17]);
-  cx.fillStyle = '#1c4667';
-  poly([31, 0, -10, -11, -5, -2, -20, -2, -20, 1, -3, 1, -9, 11]);
-  cx.fillStyle = '#f4ffff'; cx.shadowColor = '#b8ffff'; cx.shadowBlur = 12; cx.beginPath(); cx.arc(45, 0, 2.5, 0, TAU); cx.fill(); cx.shadowBlur = 0;
-  for (const y of [-8, 8]) {
-    cx.fillStyle = '#ff7b9c'; box(-47 - 10 * j, y - 1.6, 14 * j, 3.2, 1.5);
-    cx.fillStyle = '#ffd5e0'; box(-46 - 5 * j, y - .7, 8 * j, 1.4, .7);
+  cx.strokeStyle = '#b9f5f6'; cx.lineWidth = 1.7; cx.lineJoin = 'round'; cx.stroke();
+  const hull = cx.createLinearGradient(-22, -14, 22, 14);
+  hull.addColorStop(0, '#1e405d'); hull.addColorStop(.5, '#2b5c74'); hull.addColorStop(1, '#10273e');
+  cx.fillStyle = hull;
+  poly([19, 0, 13, -7, 4, -11, -9, -10, -17, -5, -17, 5, -9, 10, 4, 11, 13, 7]);
+  cx.fillStyle = '#3d8390';
+  poly([8, -11, 2, -14, -8, -12, -4, -7, 7, -7]);
+  poly([8, 11, 2, 14, -8, 12, -4, 7, 7, 7]);
+  cx.fillStyle = '#8be9ee'; cx.shadowColor = '#8be9ee'; cx.shadowBlur = 8; box(-2, -2.1, 12, 4.2, 2.1); cx.shadowBlur = 0;
+  cx.fillStyle = '#163b54'; box(0, -1, 9, 2, 1);
+  cx.fillStyle = '#f1b36a'; cx.shadowColor = '#ffc96b'; cx.shadowBlur = 7; cx.beginPath(); cx.arc(11, 0, 2.5 * pulse, 0, TAU); cx.fill(); cx.shadowBlur = 0;
+  cx.fillStyle = '#c8e8ea'; cx.beginPath(); cx.arc(25, 0, 4.2, 0, TAU); cx.fill();
+  cx.fillStyle = '#7be8ee'; cx.beginPath(); cx.arc(25, 0, 2.1, 0, TAU); cx.fill();
+  cx.fillStyle = '#93f4f2'; box(-31 - 5 * pulse, -1.6, 8 * pulse, 3.2, 1.6);
+  for (const y of [-10, 10]) {
+    const plume = cx.createLinearGradient(-30, y, -43 - 6 * pulse, y);
+    plume.addColorStop(0, '#ffd07a'); plume.addColorStop(.42, '#ff9c68'); plume.addColorStop(1, 'rgba(255,126,116,0)');
+    cx.fillStyle = plume; box(-43 - 6 * pulse, y - 1.5, 13 + 6 * pulse, 3, 1.5);
   }
-  cx.fillStyle = '#5dffff'; box(-42 - 9 * j, -1.8, 12 * j, 3.6, 1.8);
   cx.restore();
   for (let i = 0; i < SLOTS; i++) {
     const m = G.mount(i), sl = G.S.slots[i], t = G.turrets[i];
     cx.save(); cx.translate(m.x, m.y);
-    cx.fillStyle = sl ? '#193354' : '#536b88'; cx.beginPath(); cx.arc(0, 0, sl ? 7 : 4, 0, TAU); cx.fill();
     if (sl) {
       cx.rotate(t.a); const k = -t.kick * 3; cx.fillStyle = sl.w === 0 ? '#ffc96b' : SHOT[sl.w];
       if (sl.w === 0) box(k, -2, 14, 4, 1.5);
@@ -223,15 +228,14 @@ function drawFx(dt) {
   }
 }
 function drawMap(w) {
-  const P = G.P, sz = 84, x0 = W - sz / 2 - 18, y0 = $('hud').firstElementChild.offsetTop + sz / 2, reach = (P.C + 9) * CELL, k = sz / 2 / reach;
+  const P = G.P, sz = 72, x0 = W - sz / 2 - 18, y0 = 78 + sz / 2, reach = (P.C + 9) * CELL, k = sz / 2 / reach;
   cx.fillStyle = 'rgba(0,0,0,.55)'; cx.beginPath(); cx.arc(x0, y0, sz / 2 + 6, 0, TAU); cx.fill();
   const p = Math.max(1, CELL * k + 0.25);
   if (!P.dead) {
     for (const c of P.alive) { cx.fillStyle = blockCol(w, c); cx.fillRect(x0 + c.x * k - p / 2, y0 + c.y * k - p / 2, p, p); }
-    cx.fillStyle = w.accent; const r = (P.core.r + 0.5) * CELL * k; cx.fillRect(x0 - r, y0 - r, 2 * r, 2 * r);
   }
   const s = G.ship, d = Math.min(1, reach / s.r);
-  cx.save(); cx.translate(x0 + s.x * k * d, y0 + s.y * k * d); cx.rotate(s.head); cx.fillStyle = '#7cf5ff'; cx.shadowColor = '#7cf5ff'; cx.shadowBlur = 6; poly([8, 0, -5, -4, -3, -1.5, -6, 3, -4, 4, -1.5, 1.5]); cx.restore(); cx.shadowBlur = 0;
+  cx.save(); cx.translate(x0 + s.x * k * d, y0 + s.y * k * d); cx.rotate(s.head); cx.fillStyle = '#7cf5ff'; cx.shadowColor = '#7cf5ff'; cx.shadowBlur = 6; poly([7, 0, 4, -2.6, -1, -4.2, -5, -2.2, -6, 0, -5, 2.2, -1, 4.2, 4, 2.6]); cx.restore(); cx.shadowBlur = 0;
 }
 function draw(dt) {
   const s = G.ship, P = G.P, w = world(P.n), base = Core.clamp(Math.min(W / 390, H / 430), 0.62, 1.5);
@@ -241,7 +245,9 @@ function draw(dt) {
   const wantOut = P.dead > 0 && P.dead < 1.35 ? 1 : 0; cam.out += (wantOut - cam.out) * Math.min(1, dt * (wantOut ? 5 : 3.2));
   const fit = Math.min(W, H) / ((s.r + 90) * 2), o = cam.out;
   cam.z = base + (Math.min(base, fit) - base) * o;
-  cam.x = (s.x + cam.ox) * (1 - o); cam.y = (s.y + cam.oy) * (1 - o);
+  // Keep the ship visibly moving in a small local orbit instead of pinning it to one pixel.
+  const focusPhase = G.time * 0.26, focusX = Math.cos(focusPhase) * 13 / base, focusY = Math.sin(focusPhase * 1.07) * 8 / base;
+  cam.x = (s.x + cam.ox + focusX) * (1 - o); cam.y = (s.y + cam.oy + focusY) * (1 - o);
   cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
   const nebula = cx.createRadialGradient(W * .52, H * .42, 0, W * .52, H * .42, Math.max(W, H) * .72);
   nebula.addColorStop(0, 'rgba(48,76,157,.24)'); nebula.addColorStop(.52, 'rgba(17,31,73,.12)'); nebula.addColorStop(1, 'rgba(3,8,20,0)');
@@ -252,9 +258,14 @@ function draw(dt) {
   cx.save(); cx.translate(W / 2 + rand(-shake, shake), H / 2 + rand(-shake, shake)); cx.scale(cam.z, cam.z); cx.translate(-cam.x, -cam.y);
   const hw = W / 2 / cam.z + CELL, hh = H / 2 / cam.z + CELL;
   drawPlanet(w, cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh);
-  trail.push({ x: s.x - Math.cos(s.head) * 62, y: s.y - Math.sin(s.head) * 62, t: 0.7 });
+  trail.push({ x: s.x - Math.cos(s.head) * 24, y: s.y - Math.sin(s.head) * 24, head: s.head, t: 0.45 });
   cx.fillStyle = w.accent;
-  for (let i = trail.length - 1; i >= 0; i--) { const t = trail[i]; t.t -= dt; if (t.t <= 0) { trail.splice(i, 1); continue; } cx.globalAlpha = t.t * 0.28; const q = 20 * t.t + 3; cx.fillRect(t.x - q / 2, t.y - q / 2, q, q); }
+  for (let i = trail.length - 1; i >= 0; i--) {
+    const t = trail[i]; t.t -= dt; if (t.t <= 0) { trail.splice(i, 1); continue; }
+    const f = t.t / 0.45, q = 2 + 8 * f;
+    cx.save(); cx.translate(t.x, t.y); cx.rotate(t.head); cx.globalAlpha = f * 0.22;
+    cx.fillStyle = w.accent; cx.fillRect(-q * 1.7, -q * .36, q * 1.7, q * .72); cx.restore();
+  }
   cx.globalAlpha = 1;
   drawShots(); drawShip(w); drawFx(dt);
   cx.restore();
@@ -266,21 +277,22 @@ function draw(dt) {
 const set = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const cards = [];
 for (let i = 0; i < SLOTS; i++) {
-  const b = document.createElement('button'); b.className = 'slot'; b.innerHTML = '<div class="top"><i></i><span></span></div><div class="cost"></div><em></em>';
-  $('slots').append(b); const q = b.children;
-  cards.push({ b, icon: q[0].children[0], lv: q[0].children[1], cost: q[1], bar: q[2], w: -2 });
+  const b = document.createElement('article'); b.className = 'slot'; b.innerHTML = '<div class="top"><i></i><span><strong class="slotName"></strong><small class="dps"></small></span></div><button class="slotUpgrade"><span class="upgradeLabel">Upgrade</span><strong class="cost"></strong></button><em></em>';
+  $('slots').append(b); const q = b.children, info = q[0].children[1];
+  cards.push({ b, icon: q[0].children[0], lv: info.querySelector('.slotName'), dps: info.querySelector('.dps'), upgrade: q[1], upgradeLabel: q[1].querySelector('.upgradeLabel'), cost: q[1].querySelector('.cost'), bar: q[2], w: -2 });
   let hold = 0;
   const go = () => { const r = G.buy(i); if (!r) return false;
     if (r === 'double') { toast('Slot ' + (i + 1) + ': damage doubled'); tone('buy', 520, 0.3, 0.5, 700, 'triangle'); buzz(25); } else tone('buy', 420, 0.09, 0.35, 260, 'triangle');
     ui(); return true; };
   const stop = () => { clearTimeout(hold); hold = 0; };
-  b.addEventListener('pointerdown', e => { if (e.button) return; go(); const rep = () => { if (G.S.slots[i] && go()) hold = setTimeout(rep, 85); }; hold = setTimeout(rep, 380); });
-  for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, stop);
-  b.addEventListener('click', e => { if (e.detail === 0) go(); });
-  b.addEventListener('contextmenu', e => e.preventDefault());
+  const upgrade = q[1];
+  upgrade.addEventListener('pointerdown', e => { if (e.button) return; go(); const rep = () => { if (G.S.slots[i] && go()) hold = setTimeout(rep, 85); }; hold = setTimeout(rep, 380); });
+  for (const t of ['pointerup', 'pointerleave', 'pointercancel']) upgrade.addEventListener(t, stop);
+  upgrade.addEventListener('click', e => { if (e.detail === 0) go(); });
+  upgrade.addEventListener('contextmenu', e => e.preventDefault());
 }
 let shown = G.S.coins;
-let rackOpen = true;
+let rackOpen = false;
 function updateRackButton() {
   const b = $('bSlots'); b.setAttribute('aria-expanded', rackOpen ? 'true' : 'false'); b.textContent = rackOpen ? 'Hide rack' : 'Show rack';
   $('slotsWrap').classList.toggle('collapsed', !rackOpen);
@@ -288,21 +300,22 @@ function updateRackButton() {
 $('bSlots').onclick = () => { rackOpen = !rackOpen; updateRackButton(); };
 function ui() {
   const S = G.S, P = G.P;
-  set($('rate'), fmt(G.dps()) + ' damage/s' + (S.dark ? ' · ' + S.dark + ' dark matter' : ''));
+  set($('rate'), formatDps(G.dps()) + ' damage/s' + (S.dark ? ' · ' + S.dark + ' dark matter' : ''));
   set($('world'), (P.boss ? 'Armoured world ' : 'World ') + P.n + ' · ' + P.name);
-  // Bar runs from a whole planet to a dead core.
-  $('bar').firstElementChild.style.transform = `scaleX(${P.dead ? 0 : 0.7 * Math.max(0, (P.alive.length / P.start - 0.2) / 0.8) + 0.3 * P.core.hp / P.core.max})`;
-  const nx = WEAPONS.find(q => q.at > S.best);
-  set($('goal'), nx ? `${nx.name} unlocks at world ${nx.at}` : S.planet < Core.WARP_AT ? `Warp opens at world ${Core.WARP_AT}` : `Next armoured world: ${Math.ceil((P.n + 0.5) / 10) * 10}`);
+  const remaining = P.dead ? 0 : P.alive.length, cleared = P.start ? Math.round((1 - remaining / P.start) * 100) : 100;
+  $('bar').firstElementChild.style.transform = `scaleX(${cleared / 100})`;
+  set($('goal'), P.dead ? 'Planet cleared' : `Clear all blocks · ${remaining} remaining · ${cleared}%`);
   cards.forEach((c, i) => {
     const sl = S.slots[i], q = G.quote(i), w = sl ? sl.w : -1;
     if (c.w !== w) { c.w = w; c.icon.innerHTML = sl ? ICON[w] : ''; c.b.classList.toggle('empty', !sl); }
-    set(c.lv, sl ? `${WEAPONS[w].name} · Lv ${sl.l}` : 'Open slot'); set(c.cost, fmt(q.cost)); c.b.classList.toggle('ok', q.ok);
-    c.b.setAttribute('aria-label', sl ? `Upgrade slot ${i + 1}, ${WEAPONS[w].name} level ${sl.l}, by ${q.n} for ${fmt(q.cost)}` : `Open slot ${i + 1} for ${fmt(q.cost)}`);
+    set(c.lv, sl ? `${WEAPONS[w].name} · Lv ${sl.l}` : 'Open slot');
+    set(c.dps, sl ? `Avg DPS ${formatDps(weaponDps(w, sl.l, S.dark))}` : 'Install a weapon to start mining');
+    set(c.cost, fmt(q.cost)); set(c.upgradeLabel, sl ? 'Upgrade' : 'Unlock'); c.b.classList.toggle('ok', q.ok);
+    c.upgrade.setAttribute('aria-label', sl ? `Upgrade slot ${i + 1}, ${WEAPONS[w].name} level ${sl.l}, by ${q.n} for ${fmt(q.cost)}` : `Unlock weapon slot ${i + 1} for ${fmt(q.cost)}`);
     c.bar.style.width = sl ? (sl.l % 10) * 10 + '%' : 0;
   });
   const fitted = S.slots.filter(Boolean).length;
-  set($('slotSummary'), `${fitted}/${SLOTS} slots fitted · tap to upgrade`);
+  set($('slotSummary'), `${fitted}/${SLOTS} slots fitted · upgrade each slot independently`);
   const two = (id, a, b, hot) => { const el = $(id), h = a + '|' + b; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = `${a}<small>${b}</small>`; } if (hot !== undefined) el.classList.toggle('hot', hot); };
   two('bMode', 'Buy ' + (S.buy ? '×' + S.buy : 'max'), 'per tap');
   const full = S.engine >= Core.ENGINE_MAX, ec = Core.engineCost(S.engine);
@@ -318,7 +331,8 @@ function gunSheet() {
   $('pick').innerHTML = S.slots.map((s, i) => `<button data-i="${i}" aria-label="Slot ${i + 1}" aria-pressed="${i === picked}" ${s ? '' : 'disabled'}>${s ? ICON[s.w] : ''}</button>`).join('');
   $('guns').innerHTML = WEAPONS.map((w, i) => {
     const open = S.best >= w.at, on = S.slots[picked].w === i, cost = Core.weaponCost(i), rel = w.dmg * w.hits / w.cd / (WEAPONS[0].dmg / WEAPONS[0].cd);
-    return `<div class="gun">${ICON[i]}<div>${w.name}<span>${open ? w.text + (i ? `, up to ${rel.toFixed(0)}× power` : "") : 'Reach world ' + w.at}</span></div><button data-w="${i}" ${open && !on && S.coins >= cost ? '' : 'disabled'}>${on ? 'Fitted' : open ? (cost ? fmt(cost) : 'Free') : 'Locked'}</button></div>`;
+    const baseDps = weaponDps(i), equippedDps = on ? weaponDps(i, S.slots[picked].l, S.dark) : 0;
+    return `<div class="gun">${ICON[i]}<div>${w.name}<span>${open ? w.text + (i ? `, up to ${rel.toFixed(0)}× power` : '') : 'Reach world ' + w.at}</span><b class="gunDps">Avg DPS ${formatDps(equippedDps || baseDps)}${on ? ' · equipped' : ' at Lv 1'}</b></div><button data-w="${i}" ${open && !on && S.coins >= cost ? '' : 'disabled'}>${on ? 'Fitted' : open ? (cost ? fmt(cost) : 'Free') : 'Locked'}</button></div>`;
   }).join('');
 }
 $('bGuns').onclick = () => { $('bGuns').classList.remove('hot'); gunSheet(); $('dGuns').showModal(); };
