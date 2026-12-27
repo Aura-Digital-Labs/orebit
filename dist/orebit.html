@@ -662,7 +662,7 @@ new ResizeObserver(size).observe($('stage')); size();
 
 function bit(x, y, col, v, life, s, magnet = false) { if (bits.length < 700) { const a = Math.random() * TAU, q = rand(0.3, 1) * v; bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, col, life, max: life, s, magnet, r: rand(0, 6), vr: rand(-6, 6) }); } }
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2600); }
-const blockCol = (w, c) => c.ore ? w.accent : w.c[0];
+const blockCol = (w, c) => w.c[0];
 const colorCache = new Map();
 function rgb(hex) {
   if (colorCache.has(hex)) return colorCache.get(hex);
@@ -709,8 +709,6 @@ const box = (x, y, w, h, r) => { cx.beginPath(); cx.roundRect(x, y, w, h, r); cx
 function drawPlanet(w, vx0, vy0, vx1, vy1) {
   const P = G.P, R = (P.R + 0.5) * CELL, grow = Math.min(1, P.age / 0.6), q = CELL;
   if (P.dead) return;
-  cx.fillStyle = 'rgba(255,255,255,.035)';
-  for (const k of [34, 74]) { cx.beginPath(); cx.arc(0, 0, R + k * grow, 0, TAU); cx.fill(); }
   cx.fillStyle = tint(w.c[1] || w.c[0], '#06152b', .42);
   cx.beginPath(); cx.arc(0, 0, R + 2, 0, TAU); cx.fill();
   for (const c of P.alive) {
@@ -720,7 +718,6 @@ function drawPlanet(w, vx0, vy0, vx1, vy1) {
     cx.globalAlpha = grow;
     cx.fillStyle = fill; cx.fillRect(x, y, q, q);
     cx.globalAlpha = 1;
-    if (c.ore) { cx.fillStyle = tint(w.accent, '#fff7d1', hit * .7); cx.fillRect(x + q * .3, y + q * .3, q * .4, q * .4); }
     c.hit = Math.max(0, c.hit - 0.14);
   }
 }
