@@ -1,0 +1,134 @@
+# Corebreaker: plan and handoff
+
+Working title; nobody has checked whether the name is free. Last updated 2026-12-27.
+
+**The game:** a minimalist 2D idle game for Android. A battleship flies around planets made of blocks and shoots them automatically. The player spends coins on weapons, slots and upgrades to break tougher planets, from planet 1 to infinity.
+
+**The goal:** publish on Google Play and earn money from it.
+
+## Status
+
+| Step | State |
+|---|---|
+| 1. Playable version | Done |
+| 2. Playtest and tune | Tuned with a simulated player. **Waiting for the owner's feedback** on ship speed, zoom and early pacing |
+| 3. Android project | Not started. Android Studio was not found on this Mac |
+| 4. Store materials (icon, screenshots, description, privacy policy) | Not started |
+| 5. Play Console account | Not started; the owner must do this |
+| 6. Closed test | Not started |
+| 7. Ads and purchases, then launch | Not started |
+
+Not tested yet: a real Android phone, the sound effects (never listened to), and smoothness on a real screen.
+
+The folder is not a git repository.
+
+## What the owner asked for
+
+- Good looking, minimalistic and simple.
+- Weapons fill slots, and the ship shoots by itself.
+- Planets are made of blocks and never run out.
+- The ship **moves by itself to the densest part of the planet**.
+- The planet **stays still**, and the **camera is pinned to the ship**.
+- It should be hard to put down.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `www/core.js` | All rules: economy, planets, autopilot, weapons, buying, Warp, offline coins. No drawing. Also runs in Node |
+| `www/view.js` | Canvas drawing, camera, sound, controls, saving |
+| `www/index.html` | Page, styles, dialogs |
+| `tools/build.js` | Packs `www/` into `dist/corebreaker.html` |
+| `tools/balance.js` | A bot plays the real rules and prints the pacing |
+| `tools/check.js` | Rule checks |
+| `dist/corebreaker.html` | Built game in one file. Do not edit by hand |
+
+Plain JavaScript and Canvas: no engine, framework, npm packages or network access.
+
+```bash
+node tools/check.js
+node tools/balance.js 60
+node tools/balance.js 180 3
+node tools/build.js
+```
+
+`balance.js` takes minutes to simulate, then an optional number of Warps. Run the build after every change in `www/`, then open `dist/corebreaker.html`.
+
+## How it works
+
+**Ship.** The planet is split into 8 sectors. The ship leaves its sector when another has over 1.3x as many blocks and it has stayed at least 1.8 seconds. It moves in polar coordinates and keeps its distance from the nearest terrain, so it flies into craters it has opened. When under 45% of the blocks remain, it goes for the core by the shortest way in.
+
+**Camera.** Locked to the ship, never rotates, and looks ahead toward the planet. It zooms out for the core explosion, then returns. A mini-map shows the whole planet.
+
+**Planets.** The radius grows from 6 to 20 blocks. Destroying the core ends the planet and pays for every remaining block plus a 15% bonus. Ore blocks (about 2%) pay 10x. Every 10th planet is a boss with an armour ring, 1.8x health and 4x coins. Growth eases off after planet 300 so numbers never overflow.
+
+**Weapons.** Levels belong to the slot, so swapping weapons keeps the level. Damage doubles every 10 levels.
+
+| Weapon | Unlocks at planet | Behaviour |
+|---|---|---|
+| Cannon | 1 | Fast single shots |
+| Laser | 4 | Continuous beam |
+| Missile | 8 | Homing, small explosion |
+| Railgun | 14 | Pierces in a line |
+| Tesla | 22 | Jumps between blocks |
+| Nova | 35 | Slow, large explosion |
+
+**Other systems**
+- 8 slots, bought with coins.
+- Engine: 15 levels, each making the ship faster.
+- Tapping a visible block deals a small extra hit.
+- Warp, from planet 25: restart from planet 1, keep weapon unlocks, and gain dark matter. Each dark matter adds 10% damage and coins.
+- Offline coins: 50% of the recent earning rate, for up to 8 hours.
+- Saves to `localStorage` under `corebreaker.save`. Keep old saves loading when the format changes; `Core.load` validates them.
+
+**Where to tune**
+
+| To change | Look in |
+|---|---|
+| Ship speed | `speed` in `fly()`, `core.js` |
+| Distance from the planet | `HOVER`, `core.js` |
+| Zoom and look-ahead | `base`, `lx`, `ly` in `draw()`, `view.js` |
+| Difficulty and income | `planetHp`, `planetCoins`, `levelCost`, `SLOT_COST`, `core.js` |
+
+## Pacing now
+
+From the bot, which upgrades instantly, so real players will be slower.
+
+| Moment | Time |
+|---|---|
+| First upgrade | 13 s |
+| First planet destroyed | 27 s |
+| Planet 10 | 2.3 min |
+| Planet 25, Warp opens | about 10 min |
+| Slows sharply, so Warp pays off | about 30 min, near planet 60 |
+
+## Keeping players
+
+- Built: fast first upgrade, a visible next goal, strong feedback, ore surprises, bosses, offline coins, Warp.
+- Ideas, not agreed or built: daily gift, achievements, ship skins.
+- Recommended against: punished streaks, fake countdowns, forced ads.
+
+## Next steps
+
+1. **Get the owner's feedback** and tune the feel.
+2. **Android project.** A small Android Studio project showing the game in a WebView: bundled in the app, portrait, offline, saves kept between launches, back button handled, paused in the background, vibration permission. Then test on a real phone.
+3. **App ID.** The owner must choose it; it cannot be changed after publishing.
+4. **Store materials.** Icon, screenshots, description, privacy policy page.
+5. **Play Console.** $25 one-time fee and ID check. New personal accounts need a closed test with at least 12 testers for 14 days in a row before release. These rules came from the owner's notes and were not checked: **confirm them, and the required target Android version, on Google's site.**
+6. **Money.** First release without ads. Then optional rewarded ads (double offline coins, temporary 2x damage) and a one-time "Remove Ads" or 2x coins purchase. Ads will need network access, a consent form for Europe and the UK, and an updated privacy policy.
+
+## Constraints
+
+- **Company laptop.** The owner wants to use only software on its authorized list.
+  - Listed: Node.js, npm, VS Code, Git, Chrome, Android Studio, Gradle, Temurin JDK, Flutter, Gimp, Blender, Audacity, Figma, Canva.
+  - Not listed: Unity, Godot, GDevelop, Unreal, Capacitor, Play Console, AdMob, Firebase.
+  - Prohibited: Oracle Java, Docker Desktop, Anaconda.
+- **Open questions for the owner:** whether a personal paid project is allowed on this laptop, who owns the work, and whether the unlisted services are allowed. A personal computer avoids most of this. Use personal accounts for publishing and payments.
+- **Commits:** as the owner only, with no AI attribution in commits or pull requests.
+- **Owner-only actions:** accounts, passwords, payments, ID checks and accepting terms.
+
+## Known quirks
+
+- macOS blocked a local Python web server from reading this folder. Open the built file directly instead.
+- The Claude app's preview pane does not load separate script files, so use `dist/corebreaker.html` there. It also redraws slowly; judge smoothness in Chrome.
+- `window.Game` exposes the live game in the browser console, for example `Game.S.coins = 1e6`.
