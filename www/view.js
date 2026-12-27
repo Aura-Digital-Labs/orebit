@@ -94,11 +94,12 @@ function events() {
   for (const e of G.ev) {
     if (e.t === 'break') {
       const col = blockCol(w, e); for (let i = 0; i < (e.ore ? 14 : 5); i++) bit(e.x, e.y, col, e.ore ? 190 : 120, rand(0.3, 0.7), rand(3, 8));
-      for (let i = 0; i < (e.ore ? 5 : 3); i++) bit(e.x, e.y, '#ffc96b', 58, rand(0.6, 0.95), rand(2, 4), true);
+      for (let i = 0; i < (e.ore ? 5 : 3); i++) bit(e.x, e.y, '#ffc96b', 28, rand(1.1, 1.45), rand(3, 5), true);
       fx.push({ t: 'credit', x: e.x, y: e.y, s: '+' + fmt(e.coins), life: .72, max: .72 });
+      fx.push({ t: 'boom', x: e.x, y: e.y, r: CELL * .72, life: .18, max: .18, col: w.accent });
       if (e.ore) tone('ore', 880, 0.22, 0.4, 700, 'triangle');
       else tone('break', rand(150, 230), 0.07, 0.2, -90);
-    } else if (e.t === 'spark') bit(e.x, e.y, SHOT[0], 70, 0.18, 4);
+    } else if (e.t === 'spark') { bit(e.x, e.y, SHOT[0], 70, 0.18, 4); fx.push({ t: 'boom', x: e.x, y: e.y, r: CELL * .42, life: .12, max: .12, col: SHOT[0] }); }
     else if (e.t === 'boom') { fx.push({ t: 'boom', x: e.x, y: e.y, r: e.r, life: 0.32, max: 0.32, col: e.nova ? SHOT[5] : SHOT[2] }); tone('boom', e.nova ? 90 : 130, 0.2, 0.4, -70, 'sawtooth'); if (e.nova) shake = Math.max(shake, 3); }
     else if (e.t === 'rail') { fx.push({ t: 'rail', ...e, t: 'rail', life: 0.22, max: 0.22 }); tone('rail', 700, 0.14, 0.18, -560, 'sawtooth'); }
     else if (e.t === 'arc') { fx.push({ t: 'arc', pts: e.pts, life: 0.16, max: 0.16 }); tone('arc', rand(900, 1300), 0.06, 0.12, -500); }
@@ -121,19 +122,32 @@ function theme() {
 // ---- drawing ----
 const box = (x, y, w, h, r) => { cx.beginPath(); cx.roundRect(x, y, w, h, r); cx.fill(); };
 function drawPlanet(w, vx0, vy0, vx1, vy1) {
-  const P = G.P, R = (P.R + 0.5) * CELL, grow = Math.min(1, P.age / 0.6), q = CELL;
+  const P = G.P, grow = Math.min(1, P.age / 0.6), q = CELL;
   if (P.dead) return;
-  cx.fillStyle = tint(w.c[1] || w.c[0], '#06152b', .42);
-  cx.beginPath(); cx.arc(0, 0, R + 2, 0, TAU); cx.fill();
   for (const c of P.alive) {
     if (c.x < vx0 || c.x > vx1 || c.y < vy0 || c.y > vy1) { c.hit = 0; continue; }
-    const hit = Math.min(1, c.hit), x = c.x - q / 2, y = c.y - q / 2, base = blockCol(w, c);
-    const fill = hit > .04 ? tint(base, '#ffffff', Math.min(.35, hit * .35)) : base;
+    const hp = Math.max(0, c.hp / c.max), damage = 1 - hp, hit = Math.min(1, c.hit), x = c.x - q / 2, y = c.y - q / 2, base = blockCol(w, c);
+    const fill = tint(base, '#ffffff', Math.min(.82, damage * .72 + hit * .2));
     cx.globalAlpha = grow;
     cx.fillStyle = fill; cx.fillRect(x, y, q, q);
     cx.globalAlpha = 1;
     c.hit = Math.max(0, c.hit - 0.14);
   }
+  const outside = new Uint8Array(P.N * P.N), queue = [];
+  const open = (i, j) => i < 0 || j < 0 || i >= P.N || j >= P.N || !P.grid[j * P.N + i] || P.grid[j * P.N + i].hp <= 0;
+  const mark = (i, j) => { const k = j * P.N + i; if (i >= 0 && j >= 0 && i < P.N && j < P.N && !outside[k] && open(i, j)) { outside[k] = 1; queue.push([i, j]); } };
+  for (let i = 0; i < P.N; i++) { mark(i, 0); mark(i, P.N - 1); }
+  for (let j = 0; j < P.N; j++) { mark(0, j); mark(P.N - 1, j); }
+  for (let h = 0; h < queue.length; h++) { const [i, j] = queue[h]; mark(i - 1, j); mark(i + 1, j); mark(i, j - 1); mark(i, j + 1); }
+  cx.beginPath(); cx.strokeStyle = tint(w.c[0], '#ffffff', .72); cx.lineWidth = 1.5; cx.lineJoin = 'miter';
+  for (const c of P.alive) {
+    const x = c.x - q / 2, y = c.y - q / 2, edge = (i, j) => i < 0 || j < 0 || i >= P.N || j >= P.N || outside[j * P.N + i];
+    if (edge(c.i - 1, c.j)) { cx.moveTo(x, y); cx.lineTo(x, y + q); }
+    if (edge(c.i + 1, c.j)) { cx.moveTo(x + q, y); cx.lineTo(x + q, y + q); }
+    if (edge(c.i, c.j - 1)) { cx.moveTo(x, y); cx.lineTo(x + q, y); }
+    if (edge(c.i, c.j + 1)) { cx.moveTo(x, y + q); cx.lineTo(x + q, y + q); }
+  }
+  cx.stroke();
 }
 function poly(p) { cx.beginPath(); for (let i = 0; i < p.length; i += 2) cx.lineTo(p[i], p[i + 1]); cx.closePath(); cx.fill(); }
 function drawShip(w) {
@@ -171,10 +185,13 @@ function drawShots() {
 function drawFx(dt) {
   for (let i = bits.length - 1; i >= 0; i--) {
     const b = bits[i]; b.life -= dt; if (b.life <= 0) { bits.splice(i, 1); continue; }
-    if (b.magnet) { const dx = G.ship.x - b.x, dy = G.ship.y - b.y, d = Math.hypot(dx, dy) || 1, pull = 120 + Math.min(320, 9000 / d); b.vx += dx / d * pull * dt; b.vy += dy / d * pull * dt; if (d < 16) b.life = Math.min(b.life, .06); }
+    if (b.magnet) { const dx = G.ship.x - b.x, dy = G.ship.y - b.y, d = Math.hypot(dx, dy) || 1, pull = 420 + Math.min(1200, 28000 / d); b.vx += dx / d * pull * dt; b.vy += dy / d * pull * dt; if (d < 16) b.life = Math.min(b.life, .06); }
     b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.3 * dt; b.vy *= 1 - 1.3 * dt; b.r += b.vr * dt;
     const s = b.s * Math.min(1, b.life / b.max * 1.8);
-    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.col; cx.fillRect(-s / 2, -s / 2, s, s); cx.restore();
+    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.col;
+    if (b.magnet) { cx.shadowColor = b.col; cx.shadowBlur = 10; cx.beginPath(); cx.arc(0, 0, Math.max(1.5, s), 0, TAU); cx.fill(); cx.shadowBlur = 0; cx.globalAlpha = .32; cx.strokeStyle = b.col; cx.lineWidth = Math.max(1, s * .45); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-b.vx * .035, -b.vy * .035); cx.stroke(); }
+    else cx.fillRect(-s / 2, -s / 2, s, s);
+    cx.restore();
   }
   cx.lineCap = cx.lineJoin = 'round';
   for (let i = fx.length - 1; i >= 0; i--) {
@@ -273,12 +290,11 @@ function ui() {
 
 let choiceSlot = -1, choiceRolling = false, choiceRollTimer = 0;
 function renderWeaponChoices(options, rolling = false) {
-  $('weaponChoices').innerHTML = options.map(w => `<button class="weaponChoice${rolling ? ' rolling' : ''}" data-w="${w}"${rolling ? ' disabled aria-disabled="true"' : ''}>${ICON[w]}<strong>${rolling ? 'Scanning…' : WEAPONS[w].name}</strong><span>${rolling ? 'Locking in this loadout' : WEAPONS[w].text}</span><small>${rolling ? 'ROLLING' : 'Avg DPS ' + formatDps(slotDps(choiceSlot, 1, G.S.dark)) + ' at Lv 1'}</small></button>`).join('');
+  $('weaponChoices').innerHTML = options.map(w => `<button class="weaponChoice${rolling ? ' rolling' : ''}" data-w="${w}"${rolling ? ' disabled aria-disabled="true"' : ''}><strong>${WEAPONS[w].name}</strong></button>`).join('');
 }
 function openWeaponChoice(i, options) {
   choiceSlot = i; choiceRolling = true;
   const d = $('dChoice');
-  $('choiceText').textContent = `Choose one weapon for slot ${i + 1}.`;
   renderWeaponChoices(options, true);
   d.classList.add('rolling'); d.setAttribute('aria-busy', 'true'); d.showModal();
   clearInterval(choiceRollTimer);

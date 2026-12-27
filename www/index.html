@@ -81,15 +81,12 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
 .btn.main{background:linear-gradient(135deg,#91a8ff,#bf9dff);border-color:var(--neon);color:#1a1235;box-shadow:0 0 18px rgba(139,165,255,.24)}
 .btn:disabled{opacity:.45;cursor:default}
 #weaponChoices{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 12px}
-.weaponChoice{min-height:180px;border:1px solid var(--neon);border-radius:0;background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));padding:15px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center}
+.weaponChoice{min-height:90px;border:1px solid var(--neon);border-radius:0;background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(255,255,255,.025));padding:15px 10px;display:flex;align-items:center;justify-content:center;text-align:center}
 .weaponChoice:hover{border-color:var(--neon);background:rgba(139,165,255,.14);transform:translateY(-1px)}
 .weaponChoice.rolling{animation:weaponRoll .18s steps(2,end) infinite;pointer-events:none}
 .weaponChoice:disabled{opacity:.62;cursor:wait}
 @keyframes weaponRoll{0%{transform:translateY(-2px);filter:brightness(1.4)}50%{transform:translateY(2px);filter:brightness(.8)}100%{transform:translateY(-2px);filter:brightness(1.4)}}
-.weaponChoice svg{width:48px;height:48px;color:var(--blue);filter:drop-shadow(0 0 10px rgba(139,165,255,.32))}
 .weaponChoice strong{font-size:16px}
-.weaponChoice span{color:var(--dim);font-size:11px;font-weight:600}
-.weaponChoice small{color:#dce5ff;font-size:10px;font-weight:850}
 @media(max-height:640px){.slot{height:58px;flex-basis:58px}.slot svg{width:20px;height:20px}.reload{width:22px;height:22px}}
 @media(max-width:560px){#mapMeta{right:10px}#sideMenu{left:8px}#panel{width:calc(100% - 12px);margin-bottom:6px;padding:11px 9px}.slot{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-inline:8px}.slot .top{grid-template-columns:20px 22px 26px minmax(0,1fr);gap:6px}.slotUpgrade{min-width:76px;padding-inline:6px}.slot .top strong{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -109,7 +106,7 @@ dialog p{margin:0 0 15px;color:var(--dim);font-weight:500;line-height:1.45}
 <section id="panel">
   <div id="slotsWrap"><div id="slots"></div></div>
 </section>
-<dialog id="dChoice"><h2>Choose a weapon</h2><p id="choiceText"></p><div id="weaponChoices"></div></dialog>
+<dialog id="dChoice"><div id="weaponChoices"></div></dialog>
 <dialog id="dWarp"><h2>Warp</h2><p id="warpText"></p><b class="big" id="warpGain"></b><button class="btn main" id="warpGo">Warp now</button><button class="btn" data-close>Not yet</button>
   <button class="btn" id="bSound"></button><button class="btn" id="bReset">Erase all progress</button></dialog>
 <dialog id="dAway"><h2>Welcome back</h2><p id="awayText"></p><b class="big" id="awayCoins"></b><button class="btn main" data-close>Collect</button></dialog>

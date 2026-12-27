@@ -30,7 +30,7 @@ const Core = (() => {
   // Past planet 300 growth eases off so numbers never overflow: planets really are endless.
   const ease = k => k <= 300 ? k : 300 + 60 * Math.log(1 + (k - 300) / 60);
   const isBoss = n => n % 10 === 0;
-  const planetHp = n => 5500 * (1 + Math.min(n - 1, 8) * 0.6) * Math.pow(1.31, ease(n - 1)) * (isBoss(n) ? 1.8 : 1);
+  const planetHp = n => 600 * (1 + Math.min(n - 1, 8) * 0.6) * Math.pow(1.31, ease(n - 1)) * (isBoss(n) ? 1.8 : 1);
   const planetCoins = n => 2100 * Math.pow(1.2, ease(n - 1)) * (isBoss(n) ? 4 : 1);
   const levelCost = (l, slot = 0) => {
     const i = Math.max(0, Math.min(SLOTS - 1, Math.floor(slot)));
@@ -217,7 +217,8 @@ const Core = (() => {
         const dir = G.orbitDir || Math.sign(sh.va) || 1;
         const look = Math.min(0.48, Math.abs(sh.va) * 0.85 + 0.04);
         const here = surface(sh.a, HULL), ahead = look > 0.03 ? Math.max(surface(sh.a + dir * look * 0.5, HULL), surface(sh.a + dir * look, HULL)) : here;
-        const want = Math.max(here, ahead) + HOVER;
+        const floor = (P.R + 0.5) * CELL + HOVER;
+        const want = Math.max(here, ahead, floor);
         const radialRate = want > sh.r ? 240 : 150;
         const radialEase = 1 - Math.exp(-(want > sh.r ? 5.2 : 2.6) * dt);
         sh.r += clamp((want - sh.r) * radialEase, -radialRate * dt, radialRate * dt);
