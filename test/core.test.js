@@ -81,6 +81,15 @@ test('economy curves stay finite and boss planets have bonuses', () => {
   assert.ok(Core.warpGain(Core.WARP_AT) > 0);
 });
 
+test('planet and slot progression scale independently of weapon identity', () => {
+  assert.ok(Core.planetHp(5) > Core.planetHp(1) * 8);
+  assert.ok(Core.levelCost(1, 4) > Core.levelCost(1, 0));
+  assert.ok(Core.levelCost(12, 4) > Core.levelCost(11, 4));
+  assert.ok(Core.slotDamage(4, 1) > Core.slotDamage(0, 1));
+  assert.equal(Core.weaponDps(0, 12, 2, 3), Core.weaponDps(5, 12, 2, 3));
+  assert.ok(Core.WEAPONS[0].range > Core.WEAPONS[5].range);
+});
+
 test('planet generation is deterministic and every planet cell is mineable', () => {
   const first = Core.makePlanet(10);
   const second = Core.makePlanet(10);
