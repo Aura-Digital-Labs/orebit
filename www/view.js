@@ -5,7 +5,7 @@
 
 // Drawing, sound, controls and saving. Game rules live in core.js.
 {
-const { CELL, SLOTS, WEAPONS, weaponDps } = Core, TAU = Math.PI * 2, KEY = 'orebit.save';
+const { CELL, SLOTS, WEAPONS, slotDps } = Core, TAU = Math.PI * 2, KEY = 'orebit.save';
 const $ = id => document.getElementById(id), rand = (a, b) => a + Math.random() * (b - a);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -76,12 +76,7 @@ new ResizeObserver(size).observe($('stage')); size();
 
 function bit(x, y, col, v, life, s, magnet = false) { if (bits.length < 700) { const a = Math.random() * TAU, q = rand(0.3, 1) * v; bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, col, life, max: life, s, magnet, r: rand(0, 6), vr: rand(-6, 6) }); } }
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2600); }
-const blockCol = (w, c) => {
-  if (c.ore) return '#ffffff';
-  if (c.layer === 4) return w.ring || '#999';
-  const base = w.c[1] || w.c[0], depth = [0.02, 0.04, 0.06, 0.08][c.layer] || 0;
-  return tint(tint(base, '#06152b', depth), '#ffffff', 0.035 + c.tone * 0.055);
-};
+const blockCol = (w, c) => c.ore ? w.accent : w.c[0];
 const colorCache = new Map();
 function rgb(hex) {
   if (colorCache.has(hex)) return colorCache.get(hex);
@@ -120,7 +115,7 @@ function events() {
 }
 function theme() {
   const w = world(G.P.n), r = document.documentElement.style;
-  for (const k of ['bg', 'panel', 'card', 'dim', 'accent']) r.setProperty('--' + k, w[k]);
+  for (const k of ['panel', 'card', 'dim', 'accent']) r.setProperty('--' + k, w[k]);
 }
 
 // ---- drawing ----
@@ -134,13 +129,12 @@ function drawPlanet(w, vx0, vy0, vx1, vy1) {
   cx.beginPath(); cx.arc(0, 0, R + 2, 0, TAU); cx.fill();
   for (const c of P.alive) {
     if (c.x < vx0 || c.x > vx1 || c.y < vy0 || c.y > vy1) { c.hit = 0; continue; }
-    const hp = Math.max(0, c.hp / c.max), damage = 1 - hp, hit = Math.min(1, c.hit), x = c.x - q / 2, y = c.y - q / 2, base = blockCol(w, c);
-    const fill = tint(base, '#ffffff', Math.min(.5, damage * .22 + hit * .5));
+    const hit = Math.min(1, c.hit), x = c.x - q / 2, y = c.y - q / 2, base = blockCol(w, c);
+    const fill = hit > .04 ? tint(base, '#ffffff', Math.min(.35, hit * .35)) : base;
     cx.globalAlpha = grow;
     cx.fillStyle = fill; cx.fillRect(x, y, q, q);
     cx.globalAlpha = 1;
-    cx.strokeStyle = `rgba(127,248,255,${.38 + hit * .32})`; cx.lineWidth = 1; cx.strokeRect(x + .5, y + .5, q - 1, q - 1);
-    if (c.ore) { cx.fillStyle = tint('#ffc96b', '#fff7d1', hit * .7); cx.fillRect(x + q * .3, y + q * .3, q * .4, q * .4); }
+    if (c.ore) { cx.fillStyle = tint(w.accent, '#fff7d1', hit * .7); cx.fillRect(x + q * .3, y + q * .3, q * .4, q * .4); }
     c.hit = Math.max(0, c.hit - 0.14);
   }
 }
@@ -273,7 +267,7 @@ function ui() {
     c.reload.style.setProperty('--reload', (reload * 100).toFixed(1) + '%');
     c.reload.title = sl ? `${WEAPONS[w].name} reload ${Math.round(reload * 100)}%` : 'Empty weapon slot';
     set(c.lv, sl ? `${WEAPONS[w].name} · Lv ${sl.l}` : 'Open slot');
-    set(c.dps, sl ? `Avg DPS ${formatDps(weaponDps(w, sl.l, S.dark))}` : 'Install a weapon to start mining');
+    set(c.dps, sl ? `Avg DPS ${formatDps(slotDps(i, sl.l, S.dark))}` : 'Install a weapon to start mining');
     set(c.cost, fmt(q.cost)); set(c.upgradeLabel, sl ? 'Upgrade' : 'Unlock'); c.b.classList.toggle('ok', q.ok);
     c.upgrade.setAttribute('aria-label', sl ? `Upgrade slot ${i + 1}, ${WEAPONS[w].name} level ${sl.l}, by ${q.n} for ${fmt(q.cost)}` : `Unlock weapon slot ${i + 1} for ${fmt(q.cost)}`);
     c.bar.style.width = sl ? (sl.l % 10) * 10 + '%' : 0;
@@ -282,7 +276,7 @@ function ui() {
 
 let choiceSlot = -1, choiceRolling = false, choiceRollTimer = 0;
 function renderWeaponChoices(options, rolling = false) {
-  $('weaponChoices').innerHTML = options.map(w => `<button class="weaponChoice${rolling ? ' rolling' : ''}" data-w="${w}"${rolling ? ' disabled aria-disabled="true"' : ''}>${ICON[w]}<strong>${rolling ? 'Scanning…' : WEAPONS[w].name}</strong><span>${rolling ? 'Locking in this loadout' : WEAPONS[w].text}</span><small>${rolling ? 'ROLLING' : 'Avg DPS ' + formatDps(weaponDps(w)) + ' at Lv 1'}</small></button>`).join('');
+  $('weaponChoices').innerHTML = options.map(w => `<button class="weaponChoice${rolling ? ' rolling' : ''}" data-w="${w}"${rolling ? ' disabled aria-disabled="true"' : ''}>${ICON[w]}<strong>${rolling ? 'Scanning…' : WEAPONS[w].name}</strong><span>${rolling ? 'Locking in this loadout' : WEAPONS[w].text}</span><small>${rolling ? 'ROLLING' : 'Avg DPS ' + formatDps(slotDps(choiceSlot, 1, G.S.dark)) + ' at Lv 1'}</small></button>`).join('');
 }
 function openWeaponChoice(i, options) {
   choiceSlot = i; choiceRolling = true;

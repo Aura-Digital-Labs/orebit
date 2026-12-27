@@ -184,24 +184,34 @@ const Core = (() => {
 
   // hits = rough number of blocks one shot damages, used only for the power readout
   const WEAPONS = [
-    { id: 'cannon',  name: 'Cannon',  cd: 0.36, dmg: 1,   hits: 1,  text: 'Fast single shots' },
-    { id: 'laser',   name: 'Laser',   cd: 0.1,  dmg: 0.5, hits: 1,  text: 'A beam that never stops' },
-    { id: 'missile', name: 'Missile', cd: 1.3,  dmg: 1.7, hits: 7,  text: 'Homes in, then explodes' },
-    { id: 'rail',    name: 'Railgun', cd: 1.7,  dmg: 3.4, hits: 8,  text: 'Pierces straight through' },
-    { id: 'tesla',   name: 'Tesla',   cd: 0.7,  dmg: 3.4, hits: 6,  text: 'Jumps between blocks' },
-    { id: 'nova',    name: 'Nova',    cd: 2.4,  dmg: 6.5, hits: 24, text: 'Slow, enormous blast' },
+    { id: 'cannon',  name: 'Cannon',  cd: 0.36, dmg: 1,   hits: 1,  range: 360, text: 'Fast single shots' },
+    { id: 'laser',   name: 'Laser',   cd: 0.1,  dmg: 0.5, hits: 1,  range: 320, text: 'A beam that never stops' },
+    { id: 'missile', name: 'Missile', cd: 1.3,  dmg: 1.7, hits: 7,  range: 270, text: 'Homes in, then explodes' },
+    { id: 'rail',    name: 'Railgun', cd: 1.7,  dmg: 3.4, hits: 8,  range: 245, text: 'Pierces straight through' },
+    { id: 'tesla',   name: 'Tesla',   cd: 0.7,  dmg: 3.4, hits: 6,  range: 205, text: 'Jumps between blocks' },
+    { id: 'nova',    name: 'Nova',    cd: 2.4,  dmg: 6.5, hits: 24, range: 160, text: 'Slow, enormous blast' },
   ];
   const SLOT_COST = [0, 45, 260, 1200, 5000];
+  const SLOT_POWER = [1, 1.3, 1.7, 2.2, 2.8];
 
   // ---- economy ----
   // Past planet 300 growth eases off so numbers never overflow: planets really are endless.
   const ease = k => k <= 300 ? k : 300 + 60 * Math.log(1 + (k - 300) / 60);
   const isBoss = n => n % 10 === 0;
-  const planetHp = n => 5500 * (1 + Math.min(n - 1, 8) * 0.6) * Math.pow(1.24, ease(n - 1)) * (isBoss(n) ? 1.8 : 1);
+  const planetHp = n => 5500 * (1 + Math.min(n - 1, 8) * 0.6) * Math.pow(1.31, ease(n - 1)) * (isBoss(n) ? 1.8 : 1);
   const planetCoins = n => 2100 * Math.pow(1.2, ease(n - 1)) * (isBoss(n) ? 4 : 1);
-  const levelCost = l => 9 * Math.pow(1.145, l - 1);
+  const levelCost = (l, slot = 0) => {
+    const i = Math.max(0, Math.min(SLOTS - 1, Math.floor(slot)));
+    return 9 * (1 + i * 0.72) * Math.pow(1.145, l - 1);
+  };
   const levelDmg = l => l * Math.pow(2, Math.floor(l / 10));
-  const weaponDps = (w, level = 1, dark = 0) => WEAPONS[w].dmg * levelDmg(level) * (1 + 0.1 * dark) * WEAPONS[w].hits / WEAPONS[w].cd;
+  const slotDamage = (slot, level = 1, dark = 0) => {
+    const i = Math.max(0, Math.min(SLOTS - 1, Math.floor(slot)));
+    return SLOT_POWER[i] * levelDmg(level) * (1 + 0.1 * dark);
+  };
+  const slotDps = (slot, level = 1, dark = 0) => slotDamage(slot, level, dark);
+  const shotDamage = (slot, level, dark, weapon) => slotDamage(slot, level, dark) * weapon.cd / weapon.hits;
+  const weaponDps = (w, level = 1, dark = 0, slot = 0) => slotDps(slot, level, dark);
   const warpGain = n => n < WARP_AT ? 0 : Math.floor(Math.pow((n - 15) / 4, 1.5));
 
   function newState() {
@@ -402,18 +412,23 @@ const Core = (() => {
       const c = Math.cos(sh.head), s = Math.sin(sh.head);
       return { x: sh.x + lx * c - ly * s, y: sh.y + lx * s + ly * c };
     };
-    function aim() {
+    function aim(range) {
       const P = G.P;
-      if (!G.near.length) return P.alive[Math.floor(Math.random() * P.alive.length)] || null;
-      for (let k = 0; k < 6; k++) { const c = G.near[Math.floor(Math.random() * G.near.length)]; if (c.hp > 0) return c; }
-      return P.alive[Math.floor(Math.random() * P.alive.length)] || null;
+      const near = G.near.filter(c => c.hp > 0 && Math.hypot(c.x - G.ship.x, c.y - G.ship.y) <= range);
+      if (!near.length) return null;
+      let target = near[0], distance = Math.hypot(target.x - G.ship.x, target.y - G.ship.y);
+      for (let i = 1; i < near.length; i++) {
+        const candidate = near[i], next = Math.hypot(candidate.x - G.ship.x, candidate.y - G.ship.y);
+        if (next < distance) { target = candidate; distance = next; }
+      }
+      return target;
     }
-    const power = sl => WEAPONS[sl.w].dmg * levelDmg(sl.l) * mult();
+    const power = (slot, sl) => shotDamage(slot, sl.l, S().dark, WEAPONS[sl.w]);
 
     function fire(i, sl) {
-      const w = WEAPONS[sl.w], tr = G.turrets[i], m = G.mount(i), d = power(sl);
+      const w = WEAPONS[sl.w], tr = G.turrets[i], m = G.mount(i), d = power(i, sl);
       let c = tr.target;
-      if (w.id !== 'laser' || !c || c.hp <= 0 || Math.random() < 0.06) c = tr.target = aim();
+      if (!c || c.hp <= 0 || Math.hypot(c.x - G.ship.x, c.y - G.ship.y) > w.range) c = tr.target = aim(w.range);
       if (!c) return;
       const a = Math.atan2(c.y - m.y, c.x - m.x);
       tr.a = a; tr.cd += w.cd; tr.kick = 1;
@@ -448,7 +463,8 @@ const Core = (() => {
       for (let k = G.shots.length - 1; k >= 0; k--) {
         const b = G.shots[k];
         if (b.w === 'missile') {
-          if (!b.c || b.c.hp <= 0) b.c = aim();
+          const range = WEAPONS.find(q => q.id === b.w).range;
+          if (!b.c || b.c.hp <= 0 || Math.hypot(b.c.x - G.ship.x, b.c.y - G.ship.y) > range) b.c = aim(range);
           if (!b.c) { G.shots.splice(k, 1); continue; }
           const want = Math.atan2(b.c.y - b.y, b.c.x - b.x);
           b.a += clamp(wrap(want - b.a), -5.5 * dt, 5.5 * dt);
@@ -499,7 +515,7 @@ const Core = (() => {
     G.tap = (x, y) => {
       if (G.P.dead) return false;
       const c = cellAt(x, y); if (!c) return false;
-      const best = Math.max(...S().slots.filter(Boolean).map(power));
+      const best = Math.max(...S().slots.map((sl, i) => sl ? power(i, sl) : 0));
       emit({ t: 'boom', x, y, r: CELL * 1.2 }); hit(c, best * 1.5); return true;
     };
 
@@ -526,7 +542,7 @@ const Core = (() => {
       const s = S(), sl = s.slots[i];
       if (!sl) return { n: 1, cost: SLOT_COST[i], ok: s.coins >= SLOT_COST[i] };
       let n = 0, cost = 0, l = sl.l; const want = s.buy || 400;
-      while (n < want) { const c = levelCost(l + n); if (!s.buy && n && cost + c > s.coins) break; cost += c; n++; }
+      while (n < want) { const c = levelCost(l + n, i); if (!s.buy && n && cost + c > s.coins) break; cost += c; n++; }
       return { n, cost, ok: s.coins >= cost };
     };
     G.buy = i => {
@@ -559,11 +575,11 @@ const Core = (() => {
       G.setPlanet(1); return g;
     };
     G.offline = secs => secs < 60 ? 0 : S().rate * OFFLINE_RATE * Math.min(secs, OFFLINE_CAP);
-    G.dps = () => S().slots.reduce((t, sl) => t + (sl ? weaponDps(sl.w, sl.l, S().dark) : 0), 0);
+    G.dps = () => S().slots.reduce((t, sl, i) => t + (sl ? slotDps(i, sl.l, S().dark) : 0), 0);
     G.setPlanet(state.planet);
     return G;
   }
-  return { CELL, SLOTS, SECTORS, WEAPONS, WARP_AT, MAX_PLANET, MAX_LEVEL, create, load, newState, levelCost, weaponDps, warpGain, isBoss, planetHp, planetCoins, makePlanet, wrap, clamp };
+  return { CELL, SLOTS, SECTORS, WEAPONS, WARP_AT, MAX_PLANET, MAX_LEVEL, create, load, newState, levelCost, levelDmg, slotDamage, slotDps, weaponDps, warpGain, isBoss, planetHp, planetCoins, makePlanet, wrap, clamp };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -575,7 +591,7 @@ if (typeof module !== 'undefined') module.exports = Core;
 
 // Drawing, sound, controls and saving. Game rules live in core.js.
 {
-const { CELL, SLOTS, WEAPONS, weaponDps } = Core, TAU = Math.PI * 2, KEY = 'orebit.save';
+const { CELL, SLOTS, WEAPONS, slotDps } = Core, TAU = Math.PI * 2, KEY = 'orebit.save';
 const $ = id => document.getElementById(id), rand = (a, b) => a + Math.random() * (b - a);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -646,12 +662,7 @@ new ResizeObserver(size).observe($('stage')); size();
 
 function bit(x, y, col, v, life, s, magnet = false) { if (bits.length < 700) { const a = Math.random() * TAU, q = rand(0.3, 1) * v; bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, col, life, max: life, s, magnet, r: rand(0, 6), vr: rand(-6, 6) }); } }
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2600); }
-const blockCol = (w, c) => {
-  if (c.ore) return '#ffffff';
-  if (c.layer === 4) return w.ring || '#999';
-  const base = w.c[1] || w.c[0], depth = [0.02, 0.04, 0.06, 0.08][c.layer] || 0;
-  return tint(tint(base, '#06152b', depth), '#ffffff', 0.035 + c.tone * 0.055);
-};
+const blockCol = (w, c) => c.ore ? w.accent : w.c[0];
 const colorCache = new Map();
 function rgb(hex) {
   if (colorCache.has(hex)) return colorCache.get(hex);
@@ -690,7 +701,7 @@ function events() {
 }
 function theme() {
   const w = world(G.P.n), r = document.documentElement.style;
-  for (const k of ['bg', 'panel', 'card', 'dim', 'accent']) r.setProperty('--' + k, w[k]);
+  for (const k of ['panel', 'card', 'dim', 'accent']) r.setProperty('--' + k, w[k]);
 }
 
 // ---- drawing ----
@@ -704,13 +715,12 @@ function drawPlanet(w, vx0, vy0, vx1, vy1) {
   cx.beginPath(); cx.arc(0, 0, R + 2, 0, TAU); cx.fill();
   for (const c of P.alive) {
     if (c.x < vx0 || c.x > vx1 || c.y < vy0 || c.y > vy1) { c.hit = 0; continue; }
-    const hp = Math.max(0, c.hp / c.max), damage = 1 - hp, hit = Math.min(1, c.hit), x = c.x - q / 2, y = c.y - q / 2, base = blockCol(w, c);
-    const fill = tint(base, '#ffffff', Math.min(.5, damage * .22 + hit * .5));
+    const hit = Math.min(1, c.hit), x = c.x - q / 2, y = c.y - q / 2, base = blockCol(w, c);
+    const fill = hit > .04 ? tint(base, '#ffffff', Math.min(.35, hit * .35)) : base;
     cx.globalAlpha = grow;
     cx.fillStyle = fill; cx.fillRect(x, y, q, q);
     cx.globalAlpha = 1;
-    cx.strokeStyle = `rgba(127,248,255,${.38 + hit * .32})`; cx.lineWidth = 1; cx.strokeRect(x + .5, y + .5, q - 1, q - 1);
-    if (c.ore) { cx.fillStyle = tint('#ffc96b', '#fff7d1', hit * .7); cx.fillRect(x + q * .3, y + q * .3, q * .4, q * .4); }
+    if (c.ore) { cx.fillStyle = tint(w.accent, '#fff7d1', hit * .7); cx.fillRect(x + q * .3, y + q * .3, q * .4, q * .4); }
     c.hit = Math.max(0, c.hit - 0.14);
   }
 }
@@ -843,7 +853,7 @@ function ui() {
     c.reload.style.setProperty('--reload', (reload * 100).toFixed(1) + '%');
     c.reload.title = sl ? `${WEAPONS[w].name} reload ${Math.round(reload * 100)}%` : 'Empty weapon slot';
     set(c.lv, sl ? `${WEAPONS[w].name} · Lv ${sl.l}` : 'Open slot');
-    set(c.dps, sl ? `Avg DPS ${formatDps(weaponDps(w, sl.l, S.dark))}` : 'Install a weapon to start mining');
+    set(c.dps, sl ? `Avg DPS ${formatDps(slotDps(i, sl.l, S.dark))}` : 'Install a weapon to start mining');
     set(c.cost, fmt(q.cost)); set(c.upgradeLabel, sl ? 'Upgrade' : 'Unlock'); c.b.classList.toggle('ok', q.ok);
     c.upgrade.setAttribute('aria-label', sl ? `Upgrade slot ${i + 1}, ${WEAPONS[w].name} level ${sl.l}, by ${q.n} for ${fmt(q.cost)}` : `Unlock weapon slot ${i + 1} for ${fmt(q.cost)}`);
     c.bar.style.width = sl ? (sl.l % 10) * 10 + '%' : 0;
@@ -852,7 +862,7 @@ function ui() {
 
 let choiceSlot = -1, choiceRolling = false, choiceRollTimer = 0;
 function renderWeaponChoices(options, rolling = false) {
-  $('weaponChoices').innerHTML = options.map(w => `<button class="weaponChoice${rolling ? ' rolling' : ''}" data-w="${w}"${rolling ? ' disabled aria-disabled="true"' : ''}>${ICON[w]}<strong>${rolling ? 'Scanning…' : WEAPONS[w].name}</strong><span>${rolling ? 'Locking in this loadout' : WEAPONS[w].text}</span><small>${rolling ? 'ROLLING' : 'Avg DPS ' + formatDps(weaponDps(w)) + ' at Lv 1'}</small></button>`).join('');
+  $('weaponChoices').innerHTML = options.map(w => `<button class="weaponChoice${rolling ? ' rolling' : ''}" data-w="${w}"${rolling ? ' disabled aria-disabled="true"' : ''}>${ICON[w]}<strong>${rolling ? 'Scanning…' : WEAPONS[w].name}</strong><span>${rolling ? 'Locking in this loadout' : WEAPONS[w].text}</span><small>${rolling ? 'ROLLING' : 'Avg DPS ' + formatDps(slotDps(choiceSlot, 1, G.S.dark)) + ' at Lv 1'}</small></button>`).join('');
 }
 function openWeaponChoice(i, options) {
   choiceSlot = i; choiceRolling = true;
