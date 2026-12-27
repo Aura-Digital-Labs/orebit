@@ -310,7 +310,7 @@ const Core = (() => {
           b.x += b.vx * dt / n; b.y += b.vy * dt / n;
           const c = cellAt(b.x, b.y);
           if (!c) continue;
-          if (b.w === 'cannon') { b.d = hit(c, b.d); emit({ t: 'spark', x: b.x, y: b.y }); if (b.d <= 0) gone = true; }
+          if (b.w === 'cannon') { hit(c, b.d); emit({ t: 'spark', x: b.x, y: b.y }); gone = true; }
           else {
             const rad = b.w === 'nova' ? 3 : 1.5;
             emit({ t: 'boom', x: b.x, y: b.y, r: (rad + 0.6) * CELL, nova: b.w === 'nova' });
