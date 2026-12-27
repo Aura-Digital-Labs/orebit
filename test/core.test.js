@@ -14,10 +14,9 @@ function game() {
 test('newState creates a fresh starter loadout', () => {
   const state = Core.newState();
 
-  assert.deepEqual(state.slots, [{ w: 0, l: 1 }, null, null, null, null, null, null, null]);
+  assert.deepEqual(state.slots, [{ w: 0, l: 1 }, null, null, null, null]);
   assert.equal(state.planet, 1);
   assert.equal(state.best, 1);
-  assert.equal(state.engine, 0);
   assert.equal(state.dark, 0);
   assert.equal(state.warps, 0);
   assert.equal(state.buy, 1);
@@ -36,12 +35,14 @@ test('load rejects malformed and unsafe progress while retaining valid fields', 
   assert.equal(state.coins, 125);
   assert.equal(state.planet, 4);
   assert.equal(state.best, 4);
-  assert.equal(state.engine, Core.ENGINE_MAX);
   assert.equal(state.mute, true);
-  assert.deepEqual(state.slots[0], { w: 1, l: 3 });
+  assert.deepEqual(state.slots[0], { w: 0, l: 1 });
   assert.equal(state.slots[1], null);
   assert.equal(state.slots[2], null);
   assert.equal(Core.load('{bad json').planet, 1);
+
+  const duplicate = Core.load({ slots: [{ w: 0, l: 4 }, { w: 0, l: 3 }, { w: 1, l: 2 }, { w: 1, l: 5 }] });
+  assert.deepEqual(duplicate.slots, [{ w: 0, l: 4 }, null, { w: 1, l: 2 }, null, null]);
 });
 
 test('load rejects values that would overflow economy or upgrade calculations', () => {
@@ -100,7 +101,7 @@ test('planet generation is deterministic and every planet cell is mineable', () 
   );
 });
 
-test('quotes and purchases unlock slots and upgrade equipped drills', () => {
+test('slot purchases offer two unused weapons and upgrades remain weapon-only', () => {
   const G = game();
 
   assert.deepEqual(G.quote(1), { n: 1, cost: 45, ok: false });
@@ -108,32 +109,38 @@ test('quotes and purchases unlock slots and upgrade equipped drills', () => {
 
   G.S.coins = 1_000_000;
   assert.deepEqual(G.quote(1), { n: 1, cost: 45, ok: true });
-  assert.equal(G.buy(1), 'slot');
-  assert.deepEqual(G.S.slots[1], { w: 0, l: 1 });
+  const offer = G.buy(1);
+  assert.equal(offer.type, 'choice');
+  assert.equal(offer.options.length, 2);
+  assert.equal(new Set(offer.options).size, 2);
+  assert.ok(offer.options.every(w => w > 0));
+  assert.equal(G.S.slots[1], null);
+  assert.equal(G.chooseWeapon(1, offer.options[0]), true);
+  assert.deepEqual(G.S.slots[1], { w: offer.options[0], l: 1 });
+  assert.equal(G.chooseWeapon(1, offer.options[1]), false);
 
   G.S.buy = 0;
   const before = G.S.coins;
   assert.ok(['up', 'double'].includes(G.buy(0)));
   assert.ok(G.S.slots[0].l > 1);
   assert.ok(G.S.coins < before);
-
-  G.S.best = 40;
-  G.S.coins = 1e12;
-  const level = G.S.slots[0].l;
-  assert.equal(G.equip(0, 5), true);
-  assert.equal(G.S.slots[0].w, 5);
-  assert.equal(G.S.slots[0].l, level);
-  assert.equal(G.equip(0, 5), false);
 });
 
-test('engine upgrades stop at the configured maximum', () => {
+test('five slots are the maximum and every installed weapon stays unique', () => {
   const G = game();
-  G.S.coins = 1e20;
-
-  for (let i = 0; i < Core.ENGINE_MAX + 3; i++) assert.equal(G.buyEngine(), i < Core.ENGINE_MAX);
-
-  assert.equal(G.S.engine, Core.ENGINE_MAX);
-  assert.equal(G.buyEngine(), false);
+  G.S.coins = 1e9;
+  for (let i = 1; i < Core.SLOTS; i++) {
+    const offer = G.buy(i);
+    assert.equal(offer.type, 'choice');
+    assert.equal(offer.options.length, 2);
+    assert.equal(new Set(offer.options).size, 2);
+    assert.ok(offer.options.every(w => !G.S.slots.some(sl => sl && sl.w === w)));
+    assert.equal(G.chooseWeapon(i, offer.options[0]), true);
+  }
+  const weapons = G.S.slots.map(sl => sl.w);
+  assert.equal(G.S.slots.length, 5);
+  assert.equal(new Set(weapons).size, 5);
+  assert.equal(G.buy(Core.SLOTS), null);
 });
 
 test('clearing the final block advances the planet', () => {

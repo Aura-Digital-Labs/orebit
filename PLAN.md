@@ -7,7 +7,7 @@
 
 Working title; nobody has checked whether the name is free. Last updated 2026-12-27.
 
-**The game:** a minimalist 2D idle game for Android. An autonomous drillship flies around block-built worlds and breaks them automatically. The player spends credits on drill tools, slots, and upgrades to reach tougher cores, from world 1 to infinity.
+**The game:** a minimalist 2D idle game for Android. An autonomous drillship flies around block-built worlds and breaks them automatically. The player spends credits on weapon slots, random weapon choices, and upgrades to reach tougher cores, from world 1 to infinity.
 
 **The goal:** publish a stable Android App Bundle on Google Play, keep the game playable offline, and add optional monetization without coupling game rules to ad or analytics providers.
 
@@ -85,22 +85,21 @@ node tools/build.js
 
 **Planets.** The radius grows from 6 to 20 blocks. Destroying the core ends the planet and pays for every remaining block plus a 15% bonus. Ore blocks (about 2%) pay 10x. Every 10th planet is a boss with an armour ring, 1.8x health and 4x coins. Growth eases off after planet 300 so numbers never overflow.
 
-**Weapons.** Levels belong to the slot, so swapping weapons keeps the level. Damage doubles every 10 levels.
+**Weapons.** The first slot starts with a Cannon. Each paid slot unlock offers two random weapons that are not already installed. Levels belong to the slot, and damage doubles every 10 levels.
 
-| Weapon | Unlocks at planet | Behaviour |
+| Weapon | Availability | Behaviour |
 |---|---|---|
-| Cannon | 1 | Fast single shots |
-| Laser | 4 | Continuous beam |
-| Missile | 8 | Homing, small explosion |
-| Railgun | 14 | Pierces in a line |
-| Tesla | 22 | Jumps between blocks |
-| Nova | 35 | Slow, large explosion |
+| Cannon | Starter weapon | Fast single shots |
+| Laser | Random slot choice | Continuous beam |
+| Missile | Random slot choice | Homing, small explosion |
+| Railgun | Random slot choice | Pierces in a line |
+| Tesla | Random slot choice | Jumps between blocks |
+| Nova | Random slot choice | Slow, large explosion |
 
 **Other systems**
-- 8 slots, bought with coins.
-- Engine: 15 levels, each making the ship faster.
+- 5 weapon slots, with four paid unlocks. Each unlock presents two unused weapons.
 - Tapping a visible block deals a small extra hit.
-- Warp, from planet 25: restart from planet 1, keep weapon unlocks, and gain dark matter. Each dark matter adds 10% damage and coins.
+- Warp, from planet 25: restart from planet 1, rebuild the weapon loadout with fresh choices, and gain dark matter. Each dark matter adds 10% damage and coins.
 - Offline coins: 50% of the recent earning rate, for up to 8 hours.
 - Saves to `localStorage` under `orebit.save`. Keep old saves loading when the format changes; `Core.load` validates them.
 

@@ -5,25 +5,25 @@
 
 // Game rules: economy, planets, ship autopilot, weapons. No drawing in here.
 const Core = (() => {
-  const CELL = 18, HOVER = 118, HULL = 40, SECTORS = 8, SLOTS = 8, TAU = Math.PI * 2;
+  const CELL = 18, HOVER = 118, HULL = 40, SECTORS = 8, SLOTS = 5, TAU = Math.PI * 2;
   const WARP_AT = 25, OFFLINE_CAP = 8 * 3600, OFFLINE_RATE = 0.5;
   // Save limits keep untrusted local progress inside the finite range of every economy curve.
   const MAX_PLANET = 1_000_000_000, MAX_LEVEL = 5_000, MAX_CURRENCY = 1e300;
   const SAVE_LIMITS = {
-    coins: MAX_CURRENCY, planet: MAX_PLANET, best: MAX_PLANET, engine: MAX_CURRENCY,
+    coins: MAX_CURRENCY, planet: MAX_PLANET, best: MAX_PLANET,
     dark: 1e100, warps: 1_000_000_000, rate: MAX_CURRENCY, last: 8.64e15,
   };
 
   // hits = rough number of blocks one shot damages, used only for the power readout
   const WEAPONS = [
-    { id: 'cannon',  name: 'Cannon',  at: 1,  cd: 0.36, dmg: 1,   hits: 1,  text: 'Fast single shots' },
-    { id: 'laser',   name: 'Laser',   at: 4,  cd: 0.1,  dmg: 0.5, hits: 1,  text: 'A beam that never stops' },
-    { id: 'missile', name: 'Missile', at: 8,  cd: 1.3,  dmg: 1.7, hits: 7,  text: 'Homes in, then explodes' },
-    { id: 'rail',    name: 'Railgun', at: 14, cd: 1.7,  dmg: 3.4, hits: 8,  text: 'Pierces straight through' },
-    { id: 'tesla',   name: 'Tesla',   at: 22, cd: 0.7,  dmg: 3.4, hits: 6,  text: 'Jumps between blocks' },
-    { id: 'nova',    name: 'Nova',    at: 35, cd: 2.4,  dmg: 6.5, hits: 24, text: 'Slow, enormous blast' },
+    { id: 'cannon',  name: 'Cannon',  cd: 0.36, dmg: 1,   hits: 1,  text: 'Fast single shots' },
+    { id: 'laser',   name: 'Laser',   cd: 0.1,  dmg: 0.5, hits: 1,  text: 'A beam that never stops' },
+    { id: 'missile', name: 'Missile', cd: 1.3,  dmg: 1.7, hits: 7,  text: 'Homes in, then explodes' },
+    { id: 'rail',    name: 'Railgun', cd: 1.7,  dmg: 3.4, hits: 8,  text: 'Pierces straight through' },
+    { id: 'tesla',   name: 'Tesla',   cd: 0.7,  dmg: 3.4, hits: 6,  text: 'Jumps between blocks' },
+    { id: 'nova',    name: 'Nova',    cd: 2.4,  dmg: 6.5, hits: 24, text: 'Slow, enormous blast' },
   ];
-  const SLOT_COST = [0, 45, 260, 1200, 5000, 18000, 60000, 200000];
+  const SLOT_COST = [0, 45, 260, 1200, 5000];
 
   // ---- economy ----
   // Past planet 300 growth eases off so numbers never overflow: planets really are endless.
@@ -34,14 +34,11 @@ const Core = (() => {
   const levelCost = l => 9 * Math.pow(1.145, l - 1);
   const levelDmg = l => l * Math.pow(2, Math.floor(l / 10));
   const weaponDps = (w, level = 1, dark = 0) => WEAPONS[w].dmg * levelDmg(level) * (1 + 0.1 * dark) * WEAPONS[w].hits / WEAPONS[w].cd;
-  const weaponCost = w => w ? planetCoins(WEAPONS[w].at) * 1.1 : 0;
-  const engineCost = l => 90 * Math.pow(2.3, l);
-  const ENGINE_MAX = 15;
   const warpGain = n => n < WARP_AT ? 0 : Math.floor(Math.pow((n - 15) / 4, 1.5));
 
   function newState() {
-    return { v: 1, coins: 0, planet: 1, best: 1, slots: [{ w: 0, l: 1 }, ...Array(SLOTS - 1).fill(null)],
-      engine: 0, dark: 0, warps: 0, rate: 0, last: Date.now(), mute: false, buy: 1 };
+    return { v: 2, coins: 0, planet: 1, best: 1, slots: [{ w: 0, l: 1 }, ...Array(SLOTS - 1).fill(null)],
+      dark: 0, warps: 0, rate: 0, last: Date.now(), mute: false, buy: 1 };
   }
   function load(raw) {
     const s = newState();
@@ -54,14 +51,22 @@ const Core = (() => {
       if (s.planet > MAX_PLANET) s.planet = 1;
       if (s.best > MAX_PLANET) s.best = s.planet;
       s.planet = Math.max(1, Math.floor(s.planet)); s.best = Math.max(s.planet, Math.floor(s.best));
-      s.engine = Math.min(ENGINE_MAX, Math.floor(s.engine));
       s.mute = !!o.mute;
-      if (Array.isArray(o.slots)) s.slots = s.slots.map((d, i) => {
-        const q = o.slots[i];
-        const level = q && Number.isFinite(q.l) ? Math.floor(q.l) : 0;
-        return q && Number.isInteger(q.w) && WEAPONS[q.w] && level >= 1 && level <= MAX_LEVEL
-          ? { w: q.w, l: level } : d;
-      });
+      if (Array.isArray(o.slots)) {
+        const seen = new Set([0]);
+        for (let i = 0; i < SLOTS; i++) {
+          const q = o.slots[i];
+          const level = q && Number.isFinite(q.l) ? Math.floor(q.l) : 0;
+          if (!q || !Number.isInteger(q.w) || !WEAPONS[q.w] || level < 1 || level > MAX_LEVEL) continue;
+          if (i === 0) {
+            if (q.w === 0) s.slots[0] = { w: 0, l: level };
+            continue;
+          }
+          if (seen.has(q.w)) continue;
+          seen.add(q.w);
+          s.slots[i] = { w: q.w, l: level };
+        }
+      }
     } catch (e) { /* unreadable save: start fresh */ }
     return s;
   }
@@ -140,8 +145,6 @@ const Core = (() => {
       const s = S(); s.planet = P.n + 1;
       if (s.planet > s.best) {
         s.best = s.planet;
-        const w = WEAPONS.findIndex(q => q.at === s.best);
-        if (w > 0) emit({ t: 'unlock', w });
         if (s.best === WARP_AT) emit({ t: 'warpready' });
       }
     }
@@ -199,7 +202,7 @@ const Core = (() => {
       G.near = P.alive.filter(c => c.d < dmin + 85);
     }
     function fly(dt) {
-      const sh = G.ship, P = G.P, speed = 1.15 * (1 + 0.06 * S().engine);
+      const sh = G.ship, P = G.P, speed = 1.15;
       if (!P.dead) {
         const dir = G.orbitDir || Math.sign(sh.va) || 1;
         const look = Math.min(0.48, Math.abs(sh.va) * 0.85 + 0.04);
@@ -333,6 +336,24 @@ const Core = (() => {
     };
 
     // ---- buying ----
+    function unusedWeapons(s) {
+      const used = new Set(s.slots.filter(Boolean).map(sl => sl.w));
+      return WEAPONS.map((_, i) => i).filter(i => !used.has(i));
+    }
+    function shuffledWeapons(s, rng = Math.random) {
+      const available = unusedWeapons(s);
+      for (let i = available.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [available[i], available[j]] = [available[j], available[i]];
+      }
+      return available.slice(0, 2);
+    }
+    let pendingChoice = null;
+    G.weaponOptions = (i, rng = Math.random) => {
+      const s = S();
+      if (!Number.isInteger(i) || i < 1 || i >= SLOTS || s.slots[i]) return [];
+      return shuffledWeapons(s, rng);
+    };
     G.quote = i => {
       const s = S(), sl = s.slots[i];
       if (!sl) return { n: 1, cost: SLOT_COST[i], ok: s.coins >= SLOT_COST[i] };
@@ -342,20 +363,26 @@ const Core = (() => {
     };
     G.buy = i => {
       const q = G.quote(i), s = S(); if (!q.ok) return null;
+      if (!s.slots[i]) {
+        if (pendingChoice && pendingChoice.i === i) return { type: 'choice', options: pendingChoice.options };
+        const options = G.weaponOptions(i);
+        if (options.length < 2) return null;
+        pendingChoice = { i, options };
+        return { type: 'choice', options };
+      }
       s.coins -= q.cost;
-      if (!s.slots[i]) { s.slots[i] = { w: 0, l: 1 }; return 'slot'; }
       const a = Math.floor(s.slots[i].l / 10); s.slots[i].l += q.n;
       return Math.floor(s.slots[i].l / 10) > a ? 'double' : 'up';
     };
-    G.equip = (i, w) => {
-      const s = S(), sl = s.slots[i], c = weaponCost(w);
-      if (!sl || sl.w === w || s.best < WEAPONS[w].at || s.coins < c) return false;
-      s.coins -= c; sl.w = w; G.turrets[i].cd = 0.2; G.turrets[i].beam = 0; return true;
-    };
-    G.buyEngine = () => {
-      const s = S(), c = engineCost(s.engine);
-      if (s.engine >= ENGINE_MAX || s.coins < c) return false;
-      s.coins -= c; s.engine++; return true;
+    G.chooseWeapon = (i, w) => {
+      const s = S(), q = G.quote(i);
+      if (!pendingChoice || pendingChoice.i !== i || !pendingChoice.options.includes(w) || !unusedWeapons(s).includes(w) || !q.ok || s.slots[i]) return false;
+      s.coins -= q.cost;
+      s.slots[i] = { w, l: 1 };
+      pendingChoice = null;
+      G.turrets[i].cd = 0.2;
+      G.turrets[i].beam = 0;
+      return true;
     };
     G.warp = () => {
       const s = S(), g = warpGain(s.planet); if (!g) return 0;
@@ -368,6 +395,6 @@ const Core = (() => {
     G.setPlanet(state.planet);
     return G;
   }
-  return { CELL, SLOTS, SECTORS, WEAPONS, WARP_AT, ENGINE_MAX, MAX_PLANET, MAX_LEVEL, create, load, newState, levelCost, weaponCost, weaponDps, engineCost, warpGain, isBoss, planetHp, planetCoins, makePlanet, wrap, clamp };
+  return { CELL, SLOTS, SECTORS, WEAPONS, WARP_AT, MAX_PLANET, MAX_LEVEL, create, load, newState, levelCost, weaponDps, warpGain, isBoss, planetHp, planetCoins, makePlanet, wrap, clamp };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

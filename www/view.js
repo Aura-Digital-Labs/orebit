@@ -110,7 +110,7 @@ function events() {
       fx.push({ t: 'text', x: 0, y: 0, s: '+' + fmt(e.coins), life: 1.8, max: 1.8, big: 1 });
       shake = e.boss ? 16 : 10; flash = 0.5; tone('complete', 150, 0.9, 0.9, -115, 'sawtooth'); tone('complete2', 440, 0.5, 0.35, 440, 'triangle'); buzz(e.boss ? 120 : 45);
       toast(e.boss ? 'Armoured planet cleared' : 'Planet cleared'); track('planet_cleared', { planet: G.P.n, boss: e.boss });
-    } else if (e.t === 'unlock') { toast(WEAPONS[e.w].name + ' unlocked. Open Drill tools to fit it.'); $('bGuns').classList.add('hot'); track('weapon_unlocked', { weapon: WEAPONS[e.w].id, planet: G.P.n }); }
+    }
     else if (e.t === 'warpready') { toast('Warp is ready'); track('warp_ready', { planet: G.P.n }); }
     else if (e.t === 'arrive') { theme(); if (G.P.boss) toast('Boss: break through the armour ring'); save(); }
   }
@@ -281,9 +281,12 @@ for (let i = 0; i < SLOTS; i++) {
   $('slots').append(b); const q = b.children, info = q[0].children[1];
   cards.push({ b, icon: q[0].children[0], lv: info.querySelector('.slotName'), dps: info.querySelector('.dps'), upgrade: q[1], upgradeLabel: q[1].querySelector('.upgradeLabel'), cost: q[1].querySelector('.cost'), bar: q[2], w: -2 });
   let hold = 0;
-  const go = () => { const r = G.buy(i); if (!r) return false;
+  const go = () => {
+    const r = G.buy(i); if (!r) return false;
+    if (r.type === 'choice') { openWeaponChoice(i, r.options); return false; }
     if (r === 'double') { toast('Slot ' + (i + 1) + ': damage doubled'); tone('buy', 520, 0.3, 0.5, 700, 'triangle'); buzz(25); } else tone('buy', 420, 0.09, 0.35, 260, 'triangle');
-    ui(); return true; };
+    ui(); return true;
+  };
   const stop = () => { clearTimeout(hold); hold = 0; };
   const upgrade = q[1];
   upgrade.addEventListener('pointerdown', e => { if (e.button) return; go(); const rep = () => { if (G.S.slots[i] && go()) hold = setTimeout(rep, 85); }; hold = setTimeout(rep, 380); });
@@ -292,12 +295,6 @@ for (let i = 0; i < SLOTS; i++) {
   upgrade.addEventListener('contextmenu', e => e.preventDefault());
 }
 let shown = G.S.coins;
-let rackOpen = false;
-function updateRackButton() {
-  const b = $('bSlots'); b.setAttribute('aria-expanded', rackOpen ? 'true' : 'false'); b.textContent = rackOpen ? 'Hide rack' : 'Show rack';
-  $('slotsWrap').classList.toggle('collapsed', !rackOpen);
-}
-$('bSlots').onclick = () => { rackOpen = !rackOpen; updateRackButton(); };
 function ui() {
   const S = G.S, P = G.P;
   set($('rate'), formatDps(G.dps()) + ' damage/s' + (S.dark ? ' · ' + S.dark + ' dark matter' : ''));
@@ -315,33 +312,32 @@ function ui() {
     c.bar.style.width = sl ? (sl.l % 10) * 10 + '%' : 0;
   });
   const fitted = S.slots.filter(Boolean).length;
-  set($('slotSummary'), `${fitted}/${SLOTS} slots fitted · upgrade each slot independently`);
+  set($('slotSummary'), `${fitted}/${SLOTS} weapon slots fitted · upgrade each weapon independently`);
   const two = (id, a, b, hot) => { const el = $(id), h = a + '|' + b; if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = `${a}<small>${b}</small>`; } if (hot !== undefined) el.classList.toggle('hot', hot); };
   two('bMode', 'Buy ' + (S.buy ? '×' + S.buy : 'max'), 'per tap');
-  const full = S.engine >= Core.ENGINE_MAX, ec = Core.engineCost(S.engine);
-  two('bEng', 'Drive ' + S.engine, full ? 'Full speed' : fmt(ec), !full && S.coins >= ec);
   const g = Core.warpGain(S.planet); two('bWarp', g ? 'Warp' : 'Menu', g ? '+' + fmt(g) : 'Options', false);
 }
 $('bMode').onclick = () => { G.S.buy = G.S.buy === 1 ? 10 : G.S.buy === 10 ? 0 : 1; ui(); };
-  $('bEng').onclick = () => { if (G.buyEngine()) { tone('buy', 200, 0.3, 0.45, 500, 'sawtooth'); toast('Drillship moves faster'); ui(); } };
 
-let picked = 0;
-function gunSheet() {
-  const S = G.S; if (!S.slots[picked]) picked = 0;
-  $('pick').innerHTML = S.slots.map((s, i) => `<button data-i="${i}" aria-label="Slot ${i + 1}" aria-pressed="${i === picked}" ${s ? '' : 'disabled'}>${s ? ICON[s.w] : ''}</button>`).join('');
-  $('guns').innerHTML = WEAPONS.map((w, i) => {
-    const open = S.best >= w.at, on = S.slots[picked].w === i, cost = Core.weaponCost(i), rel = w.dmg * w.hits / w.cd / (WEAPONS[0].dmg / WEAPONS[0].cd);
-    const baseDps = weaponDps(i), equippedDps = on ? weaponDps(i, S.slots[picked].l, S.dark) : 0;
-    return `<div class="gun">${ICON[i]}<div>${w.name}<span>${open ? w.text + (i ? `, up to ${rel.toFixed(0)}× power` : '') : 'Reach world ' + w.at}</span><b class="gunDps">Avg DPS ${formatDps(equippedDps || baseDps)}${on ? ' · equipped' : ' at Lv 1'}</b></div><button data-w="${i}" ${open && !on && S.coins >= cost ? '' : 'disabled'}>${on ? 'Fitted' : open ? (cost ? fmt(cost) : 'Free') : 'Locked'}</button></div>`;
-  }).join('');
+let choiceSlot = -1;
+function openWeaponChoice(i, options) {
+  choiceSlot = i;
+  $('choiceText').textContent = `Spend ${fmt(G.quote(i).cost)} credits to unlock slot ${i + 1}, then install one weapon.`;
+  $('weaponChoices').innerHTML = options.map(w => `<button class="weaponChoice" data-w="${w}">${ICON[w]}<strong>${WEAPONS[w].name}</strong><span>${WEAPONS[w].text}</span><small>Avg DPS ${formatDps(weaponDps(w))} at Lv 1</small></button>`).join('');
+  $('dChoice').showModal();
 }
-$('bGuns').onclick = () => { $('bGuns').classList.remove('hot'); gunSheet(); $('dGuns').showModal(); };
-$('pick').onclick = e => { const b = e.target.closest('button'); if (b) { picked = +b.dataset.i; gunSheet(); } };
-$('guns').onclick = e => { const b = e.target.closest('button'); if (b && G.equip(picked, +b.dataset.w)) { tone('buy', 330, 0.3, 0.5, 660, 'triangle'); gunSheet(); ui(); } };
+$('weaponChoices').onclick = e => {
+  const b = e.target.closest('button'); if (!b || choiceSlot < 0) return;
+  const w = +b.dataset.w;
+  if (!G.chooseWeapon(choiceSlot, w)) return;
+  tone('buy', 330, 0.3, 0.5, 660, 'triangle'); buzz(25);
+  track('weapon_installed', { weapon: WEAPONS[w].id, slot: choiceSlot + 1 });
+  $('dChoice').close(); choiceSlot = -1; ui();
+};
 
 function warpSheet() {
   const S = G.S, g = Core.warpGain(S.planet);
-  $('warpText').textContent = (g ? 'Start again from world 1. You lose credits, slots, levels and engine, but keep tool unlocks and gain dark matter.' : `Reach world ${Core.WARP_AT} to warp. You restart from world 1 with a permanent bonus.`) + ' Each dark matter adds 10% damage and credits.';
+  $('warpText').textContent = (g ? 'Start again from world 1. You lose credits, slots and levels, then rebuild your weapon loadout with fresh choices.' : `Reach world ${Core.WARP_AT} to warp. You restart from world 1 with a permanent bonus.`) + ' Each dark matter adds 10% damage and credits.';
   $('warpGain').textContent = g ? `+${g} dark matter` : `World ${S.planet} of ${Core.WARP_AT}`; $('warpGo').disabled = !g;
   $('bSound').textContent = 'Sound: ' + (S.mute ? 'off' : 'on'); $('bReset').textContent = 'Erase all progress'; warpSheet.sure = false;
 }
@@ -371,9 +367,9 @@ function frame(t) {
   for (let n = Math.ceil(dt / 0.02), i = 0; i < n; i++) G.step(dt / n);
   events(); draw(dt);
   shown += (G.S.coins - shown) * Math.min(1, dt * 12); set($('coins'), fmt(Math.abs(G.S.coins - shown) < 1 ? G.S.coins : shown));
-  if ((uiT -= dt) <= 0) { uiT = 0.15; ui(); if ($('dGuns').open && (frame.n = (frame.n || 0) + 1) % 7 === 0) gunSheet(); }
+  if ((uiT -= dt) <= 0) { uiT = 0.15; ui(); }
   requestAnimationFrame(frame);
 }
-theme(); updateRackButton(); ui(); track('session_started', { environment: OrebitPlatform.isNative ? 'android' : 'web' }); if (raw) away(); requestAnimationFrame(frame);
+theme(); ui(); track('session_started', { environment: OrebitPlatform.isNative ? 'android' : 'web' }); if (raw) away(); requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).has('debug')) window.Game = G;
 }

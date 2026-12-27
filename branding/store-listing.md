@@ -29,7 +29,7 @@ Your autonomous drillship circles block-built planets and breaks through the cru
 - Break through an endless sequence of block-built worlds
 - Discover high-value ore inside the crust
 - Fit cannons, lasers, missiles, railguns, Tesla tools, and Nova tools
-- Upgrade rig slots and engine speed
+- Unlock up to five weapon slots with random no-duplicate weapon choices
 - Clear every block for a satisfying planet-clear bonus
 - Warp from the beginning with permanent dark-matter bonuses
 - Collect offline credits for up to eight hours
@@ -47,7 +47,7 @@ Keep the listing calm and specific. Do not claim that the game is completely ad-
    Your autonomous drillship finds the densest path through the crust.
 
 2. **Turn ore into a stronger rig**  
-   Spend credits on slots, engines, and new drill tools.
+   Spend credits on weapon slots and their upgrades.
 
 3. **Every tool has a job**  
    Combine beams, missiles, railguns, Tesla arcs, and Nova bursts.
