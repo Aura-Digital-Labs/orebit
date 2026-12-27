@@ -14,6 +14,6 @@
     "sync:android": "node tools/sync-android.js",
     "test": "npm run check && npm run validate",
     "balance": "node tools/balance.js 60",
-    "release:prepare": "npm run build && npm run validate && npm run sync:android"
+    "release:prepare": "npm run build && npm run sync:android && npm run validate"
   }
 }

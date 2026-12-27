@@ -6,14 +6,14 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // c = crust, crust alt, mantle, inner, deep, armour ring
 const WORLDS = [
-  { bg: '#100d27', panel: '#171433', card: '#211c48', dim: '#aaa5c7', accent: '#ff9d7a', c: ['#b6b3ff', '#8e87e3', '#6866be', '#3d3e91'] },
-  { bg: '#10142c', panel: '#161d42', card: '#212c5b', dim: '#9faed3', accent: '#74d8ff', c: ['#a3efff', '#68c9ed', '#4e93c4', '#3e5f9e'] },
-  { bg: '#1a102d', panel: '#241540', card: '#3a205a', dim: '#c2a2d4', accent: '#ff9bc3', c: ['#ffcbdf', '#e99bbd', '#bd638c', '#7e4f83'] },
-  { bg: '#0c1c32', panel: '#132b4b', card: '#1c3d66', dim: '#a7c3df', accent: '#92adff', c: ['#b6ddff', '#7cb4e6', '#5b7fc9', '#3d5aa0'] },
-  { bg: '#1e1235', panel: '#2b1b50', card: '#462773', dim: '#beacd9', accent: '#ffb573', c: ['#ffd3a7', '#e9a06f', '#b86673', '#704d98'] },
-  { bg: '#1d1230', panel: '#2a1948', card: '#43295f', dim: '#c9afd8', accent: '#ff8eb8', c: ['#ffd5e6', '#e9a7cb', '#b56b9c', '#7b4b84'] },
+  { bg: '#080f1e', panel: '#101b32', card: '#172846', dim: '#9aaaca', accent: '#ffc96b', c: ['#789bd1', '#5c7fb6', '#405f91', '#28446f'] },
+  { bg: '#09152a', panel: '#102543', card: '#19375d', dim: '#9cb9d8', accent: '#69d6c6', c: ['#7fcfc9', '#5da8af', '#40798f', '#2d5278'] },
+  { bg: '#100e27', panel: '#1a1740', card: '#29215c', dim: '#b2abd3', accent: '#a993ff', c: ['#aaa0f2', '#837bd1', '#5d5aa4', '#3a3e78'] },
+  { bg: '#0b182c', panel: '#122b4b', card: '#1b3e67', dim: '#a6c2de', accent: '#79a7ff', c: ['#8fc4f2', '#659ad0', '#4772ac', '#2f4f82'] },
+  { bg: '#15122b', panel: '#211b49', card: '#38296c', dim: '#c0b6df', accent: '#f0ae67', c: ['#d7b46f', '#aa815b', '#765668', '#4c3c77'] },
+  { bg: '#171129', panel: '#251945', card: '#3d2862', dim: '#c8afd6', accent: '#f48ba8', c: ['#dda3bd', '#a96f9d', '#754d83', '#4d3b69'] },
 ];
-const BOSS = { bg: '#180f2f', panel: '#26154a', card: '#45256c', dim: '#c7b2ea', accent: '#ff9c7d', c: ['#f2e8ff', '#d6c4e9', '#9d6fbd', '#633c86'], ring: '#8d7f86' };
+const BOSS = { bg: '#150d2a', panel: '#241447', card: '#41256d', dim: '#c7b2ea', accent: '#ff9b6f', c: ['#eadbff', '#c6b2e8', '#966fc0', '#5f3d8f'], ring: '#8d7f86' };
 const world = n => Core.isBoss(n) ? BOSS : WORLDS[Math.floor((n - 1) / 3) % WORLDS.length];
 
 const ICON = [
@@ -115,9 +115,11 @@ function drawPlanet(w, vx0, vy0, vx1, vy1) {
     const local = Math.max(0, Math.min(1, grow * 1.6 - (Math.hypot(c.x, c.y) / R) * 0.6));
     const s = q * local * (0.72 + 0.28 * c.hp / c.max), x = c.x - s / 2, y = c.y - s / 2;
     cx.fillStyle = c.hit > 0.55 ? '#fff' : blockCol(w, c); cx.fillRect(x, y, s, s);
-    cx.fillStyle = 'rgba(20,0,20,.17)'; cx.fillRect(x, y + s * 0.74, s, s * 0.26);
-    if (c.tone > 0.72 && !c.ore) { cx.fillStyle = 'rgba(20,0,20,.09)'; cx.fillRect(x, y, s, s); }
-    if (c.ore) { cx.fillStyle = w.accent; cx.fillRect(x + s * 0.28, y + s * 0.28, s * 0.44, s * 0.44); }
+    cx.fillStyle = 'rgba(5,12,28,.2)'; cx.fillRect(x, y + s * 0.74, s, s * 0.26);
+    cx.fillStyle = 'rgba(255,255,255,.12)'; cx.fillRect(x, y, s, Math.max(1, s * 0.08));
+    cx.strokeStyle = 'rgba(203,222,255,.13)'; cx.lineWidth = .6; cx.strokeRect(x + .3, y + .3, s - .6, s - .6);
+    if (c.tone > 0.72 && !c.ore) { cx.fillStyle = 'rgba(5,12,28,.09)'; cx.fillRect(x, y, s, s); }
+    if (c.ore) { cx.fillStyle = '#ffc96b'; cx.shadowColor = '#ffc96b'; cx.shadowBlur = 8; cx.fillRect(x + s * 0.28, y + s * 0.28, s * 0.44, s * 0.44); cx.shadowBlur = 0; }
     c.hit = Math.max(0, c.hit - 0.14);
   }
 }
@@ -126,19 +128,22 @@ function drawShip(w) {
   const s = G.ship;
   cx.save(); cx.translate(s.x, s.y); cx.rotate(s.head);
   const j = 1 + Math.sin(G.time * 40) * 0.12 + Math.abs(s.va) * 0.5;
-  for (const y of [-14, 0, 14]) { cx.fillStyle = w.accent; box(-60 - 13 * j, y - 4, 18 * j, 8, 4); cx.fillStyle = '#fff'; box(-58 - 5 * j, y - 2, 9 * j, 4, 2); }
-  cx.fillStyle = '#8f8797'; poly([-34, -36, 2, -24, 2, 24, -34, 36, -48, 34, -44, 0, -48, -34]);
-  cx.fillStyle = '#cfc6cf'; poly([66, 0, 42, -17, 12, -25, -40, -25, -56, -17, -56, 17, -40, 25, 12, 25, 42, 17]);
-  cx.fillStyle = '#f7f0ea'; poly([60, 0, 38, -12, 10, -19, -38, -19, -50, -12, -50, 12, -38, 19, 10, 19, 38, 12]);
-  cx.fillStyle = w.accent; poly([58, 0, 44, -7, 44, 7]); box(-46, -3, 12, 6, 2);
-  cx.fillStyle = '#4b4357'; box(-20, -5, 44, 10, 5); cx.fillStyle = '#9fe6f2'; box(12, -3, 9, 6, 3);
+  for (const y of [-14, 0, 14]) { cx.fillStyle = '#ff9b56'; box(-60 - 13 * j, y - 4, 18 * j, 8, 4); cx.fillStyle = '#ffe39b'; box(-58 - 5 * j, y - 2, 9 * j, 4, 2); }
+  cx.shadowColor = 'rgba(111,165,255,.8)'; cx.shadowBlur = 18;
+  cx.fillStyle = '#142847'; poly([-34, -36, 2, -24, 2, 24, -34, 36, -48, 34, -44, 0, -48, -34]);
+  cx.shadowBlur = 0;
+  cx.fillStyle = '#315987'; poly([66, 0, 42, -17, 12, -25, -40, -25, -56, -17, -56, 17, -40, 25, 12, 25, 42, 17]);
+  cx.fillStyle = '#6e9fca'; poly([60, 0, 38, -12, 10, -19, -38, -19, -50, -12, -50, 12, -38, 19, 10, 19, 38, 12]);
+  cx.fillStyle = '#d8efff'; box(4, -9, 18, 18, 5); cx.fillStyle = '#5fddde'; box(9, -5, 9, 10, 3);
+  cx.fillStyle = '#ffc96b'; poly([62, 0, 45, -8, 45, 8]); cx.strokeStyle = '#fff0b0'; cx.lineWidth = 1.5; cx.stroke();
+  cx.fillStyle = '#193354'; box(-31, -5, 35, 10, 5); cx.fillStyle = '#85d6e8'; box(-20, -3, 12, 6, 3);
   cx.restore();
   for (let i = 0; i < SLOTS; i++) {
     const m = G.mount(i), sl = G.S.slots[i], t = G.turrets[i];
     cx.save(); cx.translate(m.x, m.y);
-    cx.fillStyle = sl ? '#4b4357' : '#b9afba'; cx.beginPath(); cx.arc(0, 0, sl ? 7 : 4, 0, TAU); cx.fill();
+    cx.fillStyle = sl ? '#193354' : '#536b88'; cx.beginPath(); cx.arc(0, 0, sl ? 7 : 4, 0, TAU); cx.fill();
     if (sl) {
-      cx.rotate(t.a); const k = -t.kick * 3; cx.fillStyle = SHOT[sl.w];
+      cx.rotate(t.a); const k = -t.kick * 3; cx.fillStyle = sl.w === 0 ? '#ffc96b' : SHOT[sl.w];
       if (sl.w === 0) box(k, -2, 14, 4, 1.5);
       else if (sl.w === 1) { box(0, -1.5, 15, 3, 1); box(5, -4, 3, 8, 1); }
       else if (sl.w === 2) { box(-3 + k, -5, 12, 4, 1.5); box(-3 + k, 1, 12, 4, 1.5); }
@@ -202,7 +207,10 @@ function draw(dt) {
   cam.z = base + (Math.min(base, fit) - base) * o;
   cam.x = (s.x + cam.ox) * (1 - o); cam.y = (s.y + cam.oy) * (1 - o);
   cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
-  cx.fillStyle = 'rgba(255,255,255,.34)';
+  const nebula = cx.createRadialGradient(W * .52, H * .42, 0, W * .52, H * .42, Math.max(W, H) * .72);
+  nebula.addColorStop(0, 'rgba(48,76,157,.24)'); nebula.addColorStop(.52, 'rgba(17,31,73,.12)'); nebula.addColorStop(1, 'rgba(3,8,20,0)');
+  cx.fillStyle = nebula; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = 'rgba(186,211,255,.52)';
   for (const t of stars) { const x = (((t.x * W - cam.x * t.d * base) % W) + W) % W, y = (((t.y * H - cam.y * t.d * base) % H) + H) % H; cx.fillRect(x, y, t.s, t.s); }
   shake = calm.matches ? 0 : Math.max(0, shake - dt * 22);
   cx.save(); cx.translate(W / 2 + rand(-shake, shake), H / 2 + rand(-shake, shake)); cx.scale(cam.z, cam.z); cx.translate(-cam.x, -cam.y);
