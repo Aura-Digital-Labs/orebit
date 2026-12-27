@@ -56,7 +56,8 @@ addEventListener('pointerdown', () => {
     const lp = ac.createBiquadFilter(); lp.frequency.value = 2400; out.connect(lp).connect(ac.destination); } catch (e) {}
   if (ac && ac.state === 'suspended') ac.resume();
 }, true);
-const buzz = ms => { try { if (!G.S.mute) navigator.vibrate?.(ms); } catch (e) {} };
+const buzz = ms => { if (!G.S.mute) CorebreakerPlatform.haptic(ms); };
+const track = (name, props) => CorebreakerPlatform.track(name, props);
 
 // ---- view state ----
 const cv = $('cv'), cx = cv.getContext('2d');
@@ -87,8 +88,8 @@ function events() {
       for (let k = 0; k < 3; k++) fx.push({ t: 'boom', x: 0, y: 0, r: 150 + k * 170, life: 0.6 + k * 0.25, max: 0.6 + k * 0.25, col: w.accent });
       fx.push({ t: 'text', x: 0, y: 0, s: '+' + fmt(e.coins), life: 1.8, max: 1.8, big: 1 });
       shake = e.boss ? 16 : 10; flash = 0.5; tone('burst', 150, 0.9, 0.9, -115, 'sawtooth'); tone('burst2', 440, 0.5, 0.35, 440, 'triangle'); buzz(e.boss ? 120 : 45);
-    } else if (e.t === 'unlock') { toast(WEAPONS[e.w].name + ' unlocked. Open Weapons to fit it.'); $('bGuns').classList.add('hot'); }
-    else if (e.t === 'warpready') toast('Warp is ready');
+    } else if (e.t === 'unlock') { toast(WEAPONS[e.w].name + ' unlocked. Open Weapons to fit it.'); $('bGuns').classList.add('hot'); track('weapon_unlocked', { weapon: WEAPONS[e.w].id, planet: G.P.n }); }
+    else if (e.t === 'warpready') { toast('Warp is ready'); track('warp_ready', { planet: G.P.n }); }
     else if (e.t === 'arrive') { theme(); if (G.P.boss) toast('Boss: break through the armour ring'); save(); }
   }
   G.ev.length = 0;
@@ -287,7 +288,7 @@ function warpSheet() {
   $('bSound').textContent = 'Sound: ' + (S.mute ? 'off' : 'on'); $('bReset').textContent = 'Erase all progress'; warpSheet.sure = false;
 }
 $('bWarp').onclick = () => { warpSheet(); $('dWarp').showModal(); };
-$('warpGo').onclick = () => { const g = G.warp(); if (g) { $('dWarp').close(); theme(); flash = 0.8; shown = 0; tone('burst', 90, 1.1, 0.8, 900, 'sawtooth'); toast(`+${g} dark matter`); save(); ui(); } };
+$('warpGo').onclick = () => { const g = G.warp(); if (g) { $('dWarp').close(); theme(); flash = 0.8; shown = 0; tone('burst', 90, 1.1, 0.8, 900, 'sawtooth'); toast(`+${g} dark matter`); track('warp_completed', { darkMatter: g }); save(); ui(); } };
 $('bSound').onclick = () => { G.S.mute = !G.S.mute; $('bSound').textContent = 'Sound: ' + (G.S.mute ? 'off' : 'on'); };
 $('bReset').onclick = () => { if (!warpSheet.sure) { warpSheet.sure = true; $('bReset').textContent = 'Tap again to erase everything'; return; } wiping = true; try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
@@ -315,6 +316,6 @@ function frame(t) {
   if ((uiT -= dt) <= 0) { uiT = 0.15; ui(); if ($('dGuns').open && (frame.n = (frame.n || 0) + 1) % 7 === 0) gunSheet(); }
   requestAnimationFrame(frame);
 }
-theme(); updateRackButton(); ui(); if (raw) away(); requestAnimationFrame(frame);
+theme(); updateRackButton(); ui(); track('session_started', { environment: CorebreakerPlatform.isNative ? 'android' : 'web' }); if (raw) away(); requestAnimationFrame(frame);
 window.Game = G;
 }

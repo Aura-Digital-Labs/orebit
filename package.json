@@ -1,0 +1,19 @@
+{
+  "name": "corebreaker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Corebreaker idle mining game and Android host",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node tools/check.js",
+    "build": "node tools/build.js",
+    "validate": "node tools/validate.js",
+    "sync:android": "node tools/sync-android.js",
+    "test": "npm run check && npm run validate",
+    "balance": "node tools/balance.js 60",
+    "release:prepare": "npm run build && npm run validate && npm run sync:android"
+  }
+}

@@ -4,7 +4,7 @@ Working title; nobody has checked whether the name is free. Last updated 2026-12
 
 **The game:** a minimalist 2D idle game for Android. A battleship flies around planets made of blocks and shoots them automatically. The player spends coins on weapons, slots and upgrades to break tougher planets, from planet 1 to infinity.
 
-**The goal:** publish on Google Play and earn money from it.
+**The goal:** publish a stable Android App Bundle on Google Play, keep the game playable offline, and add optional monetization without coupling game rules to ad or analytics providers.
 
 ## Status
 
@@ -12,15 +12,16 @@ Working title; nobody has checked whether the name is free. Last updated 2026-12
 |---|---|
 | 1. Playable version | Done |
 | 2. Playtest and tune | Tuned with a simulated player. **Waiting for the owner's feedback** on ship speed, zoom and early pacing |
-| 3. Android project | Not started. Android Studio was not found on this Mac |
-| 4. Store materials (icon, screenshots, description, privacy policy) | Not started |
-| 5. Play Console account | Not started; the owner must do this |
-| 6. Closed test | Not started |
-| 7. Ads and purchases, then launch | Not started |
+| 3. Production stack | Done: validation, build, platform bridge, CI, docs, and generated Android asset sync |
+| 4. Android project | Scaffolded: secure WebView host, lifecycle handling, haptics, analytics boundary, ad boundary, release signing hooks |
+| 5. Store materials (icon, screenshots, description, privacy policy) | Not started |
+| 6. Play Console account | Not started; the owner must do this |
+| 7. Closed test | Not started |
+| 8. Ads and purchases, then launch | Not started |
 
 Not tested yet: a real Android phone, the sound effects (never listened to), and smoothness on a real screen.
 
-The folder is not a git repository.
+The project is now a Git repository with a public remote and a production-oriented build path.
 
 ## What the owner asked for
 
@@ -31,6 +32,21 @@ The folder is not a git repository.
 - The planet **stays still**, and the **camera is pinned to the ship**.
 - It should be hard to put down.
 
+## Production stack
+
+The runtime stays plain JavaScript so the game can run offline with no remote assets. The repository now has a production boundary around it.
+
+- `package.json` defines repeatable web, validation, balance, and Android preparation commands.
+- `www/platform.js` is the versioned browser/native integration boundary.
+- `android/` is a native Android WebView host using `WebViewAssetLoader` and Java 17.
+- `tools/sync-android.js` copies the generated web build into the Android asset tree.
+- `tools/validate.js` checks the generated artifact and Android integration points.
+- `.github/workflows/ci.yml` runs web checks and an Android debug build.
+- `.github/workflows/release-android.yml` builds a signed AAB from CI secrets.
+- `docs/ADS.md` defines the AdMob, consent, and analytics integration sequence.
+- `docs/RELEASE.md` defines the Google Play release process.
+- `docs/TEAM-WORKFLOW.md` defines team ownership and definition of done.
+
 ## Files
 
 | File | Purpose |
@@ -40,6 +56,8 @@ The folder is not a git repository.
 | `www/index.html` | Page, styles, dialogs |
 | `tools/build.js` | Packs `www/` into `dist/corebreaker.html` |
 | `tools/balance.js` | A bot plays the real rules and prints the pacing |
+| `tools/validate.js` | Production packaging checks |
+| `tools/sync-android.js` | Copies the web artifact into Android assets |
 | `tools/check.js` | Rule checks |
 | `dist/corebreaker.html` | Built game in one file. Do not edit by hand |
 
@@ -111,11 +129,11 @@ From the bot, which upgrades instantly, so real players will be slower.
 ## Next steps
 
 1. **Get the owner's feedback** and tune the feel.
-2. **Android project.** A small Android Studio project showing the game in a WebView: bundled in the app, portrait, offline, saves kept between launches, back button handled, paused in the background, vibration permission. Then test on a real phone.
-3. **App ID.** The owner must choose it; it cannot be changed after publishing.
-4. **Store materials.** Icon, screenshots, description, privacy policy page.
-5. **Play Console.** $25 one-time fee and ID check. New personal accounts need a closed test with at least 12 testers for 14 days in a row before release. These rules came from the owner's notes and were not checked: **confirm them, and the required target Android version, on Google's site.**
-6. **Money.** First release without ads. Then optional rewarded ads (double offline coins, temporary 2x damage) and a one-time "Remove Ads" or 2x coins purchase. Ads will need network access, a consent form for Europe and the UK, and an updated privacy policy.
+2. **Android build.** Install Android Studio, Java 17, and API 35. Run `npm run release:prepare`, open `android/`, and build on a physical device.
+3. **App ID.** The owner must choose the final application ID before the first Play upload. Update `android/app/build.gradle.kts` before release signing.
+4. **Store materials.** Create the icon set, screenshots, store description, privacy policy page, data safety answers, and content rating.
+5. **Play Console.** Create the publisher account, complete identity and testing requirements, and confirm the current target Android version and policy requirements on Google Play Console.
+6. **Monetization.** Add Google Mobile Ads and UMP behind `GameBridge`, use test devices first, and keep the no-network browser path fully playable. Start with optional rewarded ads after consent and analytics review.
 
 ## Constraints
 
