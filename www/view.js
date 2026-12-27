@@ -229,7 +229,8 @@ function drawFx(dt) {
 }
 function drawMap(w) {
   const P = G.P, sz = 72, x0 = W - sz / 2 - 18, y0 = 78 + sz / 2, reach = (P.C + 9) * CELL, k = sz / 2 / reach;
-  cx.fillStyle = 'rgba(0,0,0,.55)'; cx.beginPath(); cx.arc(x0, y0, sz / 2 + 6, 0, TAU); cx.fill();
+  cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(x0 - sz / 2 - 6, y0 - sz / 2 - 6, sz + 12, sz + 12);
+  cx.strokeStyle = '#7ff8ff'; cx.lineWidth = 1; cx.strokeRect(x0 - sz / 2 - 6, y0 - sz / 2 - 6, sz + 12, sz + 12);
   const p = Math.max(1, CELL * k + 0.25);
   if (!P.dead) {
     for (const c of P.alive) { cx.fillStyle = blockCol(w, c); cx.fillRect(x0 + c.x * k - p / 2, y0 + c.y * k - p / 2, p, p); }
@@ -277,9 +278,9 @@ function draw(dt) {
 const set = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const cards = [];
 for (let i = 0; i < SLOTS; i++) {
-  const b = document.createElement('article'); b.className = 'slot'; b.innerHTML = '<div class="top"><i></i><span><strong class="slotName"></strong><small class="dps"></small></span></div><button class="slotUpgrade"><span class="upgradeLabel">Upgrade</span><strong class="cost"></strong></button><em></em>';
-  $('slots').append(b); const q = b.children, info = q[0].children[1];
-  cards.push({ b, icon: q[0].children[0], lv: info.querySelector('.slotName'), dps: info.querySelector('.dps'), upgrade: q[1], upgradeLabel: q[1].querySelector('.upgradeLabel'), cost: q[1].querySelector('.cost'), bar: q[2], w: -2 });
+  const b = document.createElement('article'); b.className = 'slot'; b.innerHTML = '<div class="top"><i></i><b class="reload" aria-hidden="true"></b><span><strong class="slotName"></strong><small class="dps"></small></span></div><button class="slotUpgrade"><span class="upgradeLabel">Upgrade</span><strong class="cost"></strong></button><em></em>';
+  $('slots').append(b); const q = b.children, info = q[0].children[2];
+  cards.push({ b, icon: q[0].children[0], reload: q[0].children[1], lv: info.querySelector('.slotName'), dps: info.querySelector('.dps'), upgrade: q[1], upgradeLabel: q[1].querySelector('.upgradeLabel'), cost: q[1].querySelector('.cost'), bar: q[2], w: -2 });
   let hold = 0;
   const go = () => {
     const r = G.buy(i); if (!r) return false;
@@ -304,7 +305,13 @@ function ui() {
   set($('goal'), P.dead ? 'Planet cleared' : `Clear all blocks · ${remaining} remaining · ${cleared}%`);
   cards.forEach((c, i) => {
     const sl = S.slots[i], q = G.quote(i), w = sl ? sl.w : -1;
-    if (c.w !== w) { c.w = w; c.icon.innerHTML = sl ? ICON[w] : ''; c.b.classList.toggle('empty', !sl); }
+    if (c.w !== w) {
+      c.w = w; c.icon.innerHTML = sl ? ICON[w] : ''; c.b.classList.toggle('empty', !sl);
+      c.reload.dataset.weapon = sl ? WEAPONS[w].id : 'empty';
+    }
+    const reload = sl ? Core.clamp(1 - Math.max(0, G.turrets[i].cd) / WEAPONS[w].cd, 0, 1) : 0;
+    c.reload.style.setProperty('--reload', (reload * 100).toFixed(1) + '%');
+    c.reload.title = sl ? `${WEAPONS[w].name} reload ${Math.round(reload * 100)}%` : 'Empty weapon slot';
     set(c.lv, sl ? `${WEAPONS[w].name} · Lv ${sl.l}` : 'Open slot');
     set(c.dps, sl ? `Avg DPS ${formatDps(weaponDps(w, sl.l, S.dark))}` : 'Install a weapon to start mining');
     set(c.cost, fmt(q.cost)); set(c.upgradeLabel, sl ? 'Upgrade' : 'Unlock'); c.b.classList.toggle('ok', q.ok);
