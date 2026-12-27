@@ -25,6 +25,10 @@ android {
     namespace = "com.orebit.app"
     compileSdk = 35
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.orebit.app"
         minSdk = 26
